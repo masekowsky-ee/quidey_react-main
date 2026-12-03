@@ -199,7 +199,7 @@ export default function Menu(){
                         <MenuLink {...item('inbox')} onClick={onClose}
                             count={inboxCount} countLabel={t('inboxUnread')} />
                         <MenuLink {...item('stats')} onClick={onClose} tip="menu-stats" />
-                        <MenuLink {...item('arcade')} onClick={onClose} tip="menu-arcade" />
+                        {isTester && <MenuLink {...item('arcade')} onClick={onClose} tip="menu-arcade" />}
                     </div>
                 </nav>
 

@@ -7,6 +7,7 @@ import { selectTimerProgress, selectTimerInProgress } from '../features/session/
 import TeamWorkPill from './together/TeamWorkPill'
 import TeamQuickPanel from './together/TeamQuickPanel'
 import DailyTicker from './DailyTicker'
+import TesterOnly from './TesterOnly'
 import Logo from './Logo'
 import { selectMenuBadgeCount, selectInboxCount } from '../features/inbox/inbox'
 import { selectHasNews } from '../features/realtime/news'
@@ -103,7 +104,7 @@ export default function Header(){
                             </button>}
                         {token && <>
                         <StreakPill />
-                        <DailyTicker />
+                        <TesterOnly><DailyTicker /></TesterOnly>
                         <TeamQuickPanel />
                         </>}
                         {/* messages and notifications, from every page (new tasks: Home's add button,

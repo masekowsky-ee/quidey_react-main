@@ -1,7 +1,7 @@
 // Speaking instead of typing (branch pro-features): the device's own speech recognition.
 // - Browser: the Web Speech API (Chrome, Edge, Safari; the audio goes to the browser maker's
 //   service, never to Quidey). Firefox has none: then voiceSupport() is null and no microphone shows.
-// - Android app: the app's plugin "QuideyVoice" (VoicePlugin.java in quidey_android, Android's own
+// - Android app: the app's plugin "QuideyVoice" (VoicePlugin.java in android/, Android's own
 //   SpeechRecognizer; the WebView has no Web Speech API). It asks for the microphone itself.
 //
 // startDictation({ lang, continuous, onText(text, final), onEnd(), onError(code) }) → stop()

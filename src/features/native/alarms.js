@@ -1,5 +1,5 @@
 // Reminders as an alarm clock in the Android app: the app's plugin "QuideyAlarms"
-// (android/…/AlarmsPlugin.java in quidey_android) sets each coming time with Android's
+// (android/…/AlarmsPlugin.java) sets each coming time with Android's
 // AlarmManager.setAlarmClock (exact, also with the phone asleep and offline). At the time a
 // notification with a full-screen intent opens AlarmActivity over the lock screen: it rings and
 // vibrates until "Erledigt" or "10 min später". What was tapped there is kept on the device and

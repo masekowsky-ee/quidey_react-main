@@ -20,6 +20,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useHashTarget } from '../features/layout/hashTarget';
 import UntisSettings from './untis/UntisSettings.jsx';
 import MicrophoneSettings from './voice/MicrophoneSettings.jsx';
+import TesterOnly from './TesterOnly.jsx';
 import { isNativeApp } from '../features/native/native';
 import { APK_URL, apkOffer, formatSize } from '../features/native/androidApk';
 import { setAnalyticsConsent, useAnalytics } from '../features/native/analytics';
@@ -504,9 +505,11 @@ export default function Settings(){
                         <PushSettings />
                         <AllDayTimeSetting />
                     </SettingSection>
-                    <SettingSection id="microphone" title={t('micTitle')} description={t('micHint')}>
-                        <MicrophoneSettings />
-                    </SettingSection>
+                    <TesterOnly>
+                        <SettingSection id="microphone" title={t('micTitle')} description={t('micHint')}>
+                            <MicrophoneSettings />
+                        </SettingSection>
+                    </TesterOnly>
                     <SettingSection id="tour" title={t('tutorial')} description={t('settingsTourHint')}>
                         <SettingRow title={t('settingsTourRow')} hint={t('settingsTourRowHint')}>
                             <button type="button" className={styles.tourButton} onClick={() => dispatch(setShowTutorial(true))}>

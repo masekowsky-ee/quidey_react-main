@@ -13,6 +13,7 @@ import { selectTasksLoaded } from '../../features/tasks/taskAction';
 import { selectHasMax } from '../../features/pro/pro';
 import { speak, speechOutputSupport } from '../../features/voice/speak';
 import { speechLang } from '../../features/voice/voice';
+import { useIsTester } from '../../features/auth/tester';
 import { buildDayReadout } from '../../features/assistant/dayReadout';
 import { Bone } from '../skeleton/Skeleton.jsx';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -118,6 +119,7 @@ function ReadoutButton({ tasks }) {
 function UpNext({ tasks }) {
     const { t } = useTranslation();
     const hasMax = useSelector(selectHasMax);
+    const isTester = useIsTester();
     const loaded = useSelector(selectTasksLoaded);
     const now = new Date();
     const nowText = hhmm(now);
@@ -139,7 +141,7 @@ function UpNext({ tasks }) {
         <section className={styles.card} aria-labelledby="today-next">
             <div className={styles.cardHead}>
                 <h2 id="today-next" className={styles.cardTitle}><Icon name="calendar" size={16} /> {t('dashNextTitle')}</h2>
-                {hasMax && speechOutputSupport() && <ReadoutButton tasks={tasks} />}
+                {hasMax && isTester && speechOutputSupport() && <ReadoutButton tasks={tasks} />}
             </div>
             {!loaded ? <Bone h="4.5rem" />
                 : items.length === 0

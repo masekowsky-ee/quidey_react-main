@@ -71,7 +71,7 @@ describe('the microphone in the new-entry form', () => {
         const store = makeStore()
         store.dispatch(setLanguage('en'))
         store.dispatch({ type: LOGIN_SUCCESS, payload: { token: 'tok', username: 'lena' } })
-        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isAdmin: false, isTester: false, adminPendingCount: 0, betaRequest: null } })
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isAdmin: false, isTester: true, adminPendingCount: 0, betaRequest: null } })
         store.dispatch({ type: SET_TASK_STATE, payload: { tasks: [], groups: [], notes: [] } })
         renderWithStore(<TaskForm setCreateTask={vi.fn()} />, { store })
     }
@@ -105,6 +105,7 @@ describe('dictating into a note', () => {
         const insert = vi.fn()
         const store = makeStore()
         store.dispatch(setLanguage('en'))
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: true } })
         renderWithStore(<DictateButton insert={insert} />, { store })
         fireEvent.click(screen.getByRole('button', { name: 'Speak' }))
         expect(current.continuous).toBe(true)
@@ -127,11 +128,25 @@ describe('when the microphone is blocked', () => {
         const Where = () => <output data-testid="where">{useLocation().pathname + useLocation().hash}</output>
         const store = makeStore()
         store.dispatch(setLanguage('de'))
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: true } })
         render(<Provider store={store}><Router initialEntries={['/']}><Routes><Route path="*" element={<><DictateButton insert={() => {}} /><Toaster /><Where /></>} /></Routes></Router></Provider>)
         fireEvent.click(screen.getByRole('button', { name: 'Sprechen' }))
         act(() => { current.onerror?.({ error: 'not-allowed' }) })
         await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Erlauben' })) })
         expect(screen.getByTestId('where')).toHaveTextContent('/settings#microphone')
+    })
+})
+
+describe('the microphone for everyone but testers', () => {
+    beforeEach(() => { window.SpeechRecognition = FakeRecognition })
+    afterEach(() => { delete window.SpeechRecognition })
+
+    it('is not shown', () => {
+        const store = makeStore()
+        store.dispatch(setLanguage('en'))
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: false } })
+        renderWithStore(<DictateButton insert={vi.fn()} />, { store })
+        expect(screen.queryByRole('button', { name: 'Speak' })).not.toBeInTheDocument()
     })
 })
 

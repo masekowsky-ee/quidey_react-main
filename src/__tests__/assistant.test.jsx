@@ -26,7 +26,7 @@ vi.mock('../components/voice/MicButton.jsx', () => ({
 const QUOTA = { available: true, scan: { used: 0, max: 1 }, aiLine: { used: 0, max: 5 }, assistant: { used: 3, max: 20 }, resetsAt: '2026-11-15T23:00:00.000Z' }
 const MATHE = { id: 5, name: 'Mathe lernen', kind: 'task', due: '2026-11-20', due_time: '09:00', duration_minutes: 60, done: false, group_ids: [] }
 
-const MAX_ON = { isPro: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
+const MAX_ON = { isPro: true, isTester: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
 const MAX_OFF = { isPro: true, max: { active: false, gift: false, until: null } }
 
 let reply

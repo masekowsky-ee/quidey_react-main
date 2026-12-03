@@ -4,7 +4,7 @@
 //   - our server, GET /api/app-version?platform=android&version=<build number>: the newest build,
 //     and the oldest one that still works (older ones must update: `required`);
 //   - Google Play itself, through the app's plugin QuideyUpdate (UpdatePlugin.java in
-//     quidey_android): whether Play has a newer build for this phone and may install it from
+//     android/): whether Play has a newer build for this phone and may install it from
 //     inside the app (a flexible update downloads in the background, an immediate one takes over
 //     the screen). It answers only for an app installed from Play; for a downloaded APK the person
 //     is sent to the download page instead.

@@ -16,6 +16,7 @@ import Ranking from './Ranking';
 import OnlineNow from './OnlineNow';
 import Together from '../Together';
 import Social from '../Social';
+import { useIsTester } from '../../features/auth/tester';
 import Family from '../family/Family';
 import { quietly } from '../../features/api/quietly';
 
@@ -46,6 +47,7 @@ export default function Community() {
     const tab = tabParam ?? 'feed';
     const progress = useSelector(state => state.progress.data);
     const hasFriends = useSelector(state => state.friends.friendsLoaded && state.friends.friends.length > 0);
+    const isTester = useIsTester();
     const news = useSelector(state => state.news);
     const counts = {
         sessions: useSelector(selectInviteCount),
@@ -60,7 +62,7 @@ export default function Community() {
         quietly(dispatch(fetchFriends()));
     }, [dispatch]);
 
-    const tabs = COMMUNITY_TABS;
+    const tabs = isTester ? COMMUNITY_TABS : COMMUNITY_TABS.filter(key => key !== 'family');
     if (!tabs.includes(tab)) return <Navigate to={COMMUNITY_PATHS.feed} replace />;
     const Content = TAB_CONTENT[tab];
     // the progress tab takes the whole width; without friends there is nobody to show online

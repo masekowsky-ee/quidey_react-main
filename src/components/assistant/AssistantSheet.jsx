@@ -29,6 +29,7 @@ import { applyAction, prepareActions, changeRows } from '../../features/assistan
 import { loadStudyContext, isStudyAction } from '../../features/assistant/studyActions';
 import { speak, speechOutputSupport, stopSpeaking } from '../../features/voice/speak';
 import { speechLang } from '../../features/voice/voice';
+import { useIsTester } from '../../features/auth/tester';
 import { useAiQuota, refreshAiQuota, left as leftOf } from '../../features/ai/ai';
 import { selectHasMax, selectHasAssistant } from '../../features/pro/pro';
 import { fetchAccess } from '../../features/auth/authAction';
@@ -53,6 +54,7 @@ export default function AssistantSheet({ onClose, onReply }) {
     const navigate = useNavigate();
     const owner = useSelector(state => state.auth.username);
     const hasMax = useSelector(selectHasMax);
+    const isTester = useIsTester();
     const hasAssistant = useSelector(selectHasAssistant);
     const { messages, readAloud } = useAssistantChat(owner);
     const quota = useAiQuota();
@@ -174,7 +176,7 @@ export default function AssistantSheet({ onClose, onReply }) {
         else if (missing > 0) addNote(missing === 1 ? t('assistantMissing_one') : fill(t('assistantMissing'), { n: missing }));
         // the toggle as it is now: it may have been switched during the wait
         const aloud = getReadAloud();
-        if (aloud && speechOutputSupport() && message.trim()) speak(message, { lang: speechLang(language) });
+        if (aloud && isTester && speechOutputSupport() && message.trim()) speak(message, { lang: speechLang(language) });
         onReply?.(message, { readAloud: aloud });
         const creates = shown.filter(madeAtOnce);
         if (creates.length > 0) makeEntries(id, creates);
@@ -262,7 +264,7 @@ export default function AssistantSheet({ onClose, onReply }) {
                         <h2 id={titleId} className={styles.title}>{t('assistant')}</h2>
                         {leftToday !== null && <p className={styles.left}>{fill(t('assistantLeft'), { n: leftToday, max: maxToday })}</p>}
                     </div>
-                    {speechOutputSupport() && (
+                    {isTester && speechOutputSupport() && (
                         <button type="button" className={styles.iconBtn} aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}
                             aria-label={t('assistantReadAloud')} title={t('assistantReadAloud')}>
                             <Icon name={readAloud ? 'sound' : 'soundOff'} size={18} />

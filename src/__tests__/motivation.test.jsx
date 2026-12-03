@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { makeStore } from './helpers/store'
 import { renderWithStore } from './helpers/render'
 import { apiFetch } from '../features/api/api';
+import { SET_ACCESS } from '../features/auth/authActionTypes'
 import { SET_FRIENDS } from '../features/friends/friendsActionTypes'
 import { rememberPresence } from '../features/presence/presence'
 import { fetchProgress, nextStreakMilestone } from '../features/progress/progress'
@@ -50,7 +51,9 @@ afterEach(() => {
 
 describe('menu', () => {
     it('lists the statistics with the other places, without a "More" heading', () => {
-        renderWith(makeStore(), <Menu />)
+        const store = makeStore()
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: true } })
+        renderWith(store, <Menu />)
         const nav = screen.getByRole('navigation', { name: 'Menü' })
         expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Start', 'Kalender', 'Fokusraum', 'Routinen', 'Notizen', 'Sammlungen', 'Lernen', 'Sozial', 'Postfach', 'Statistiken', 'Arcade'])
         expect(within(nav).queryByText('Mehr')).not.toBeInTheDocument()

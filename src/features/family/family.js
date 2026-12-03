@@ -46,8 +46,10 @@ export default function familyReducer(state = initialState, action) {
     }
 }
 
-export const selectFamilies = (state) => state.family.families;
-export const selectFamilyInviteCount = (state) => state.family.invites.length;
+// Families are for testers for now: everyone else sees none (and gets no badge for invites)
+const NO_FAMILIES = [];
+export const selectFamilies = (state) => (state.auth.access.isTester ? state.family.families : NO_FAMILIES);
+export const selectFamilyInviteCount = (state) => (state.auth.access.isTester ? state.family.invites.length : 0);
 
 export const fetchFamilies = () => loadInto(SET_FAMILIES, base);
 
