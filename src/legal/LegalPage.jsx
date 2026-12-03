@@ -464,6 +464,16 @@ function Privacy() {
                 „Scannen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
             </p>
             <p>
+                <strong>Klausur mit KI planen (Anthropic):</strong> Tippst du beim Anlegen einer Klausur unter „Lernen“
+                auf „Mit KI planen“, schickt der Quidey-Server an Anthropic: den Namen des Fachs, die Tage bis zur
+                Klausur und die Themen, die du eingetragen hast. Nicht übermittelt werden dein Name, Benutzername, deine
+                E-Mail-Adresse, Nutzer-ID oder andere Daten. Zurück kommen die Themen mit geschätzten Minuten; daraus legt
+                Quidey das Lernziel an und plant es wie jedes andere. Ohne Quidey Pro sind drei solche Pläne im Monat
+                möglich, mit Pro zehn am Tag; dafür zählt der Server die Pläne je Tag (nur die Zahl, nach gut einem Monat
+                gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO durch das Tippen auf
+                „Mit KI planen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
+            </p>
+            <p>
                 <strong>Stundenplan aus WebUntis:</strong> Verbindest du unter Einstellungen → Planen deinen Stundenplan,
                 ruft der Quidey-Server ihn bei WebUntis ab, dem Dienst, den deine Schule bei der Untis GmbH nutzt. Mit
                 Untis-Login speichert Quidey dafür den Namen und Server deiner Schule, deinen Untis-Benutzernamen und dein

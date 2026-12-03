@@ -70,6 +70,7 @@ export const TIPS = [
     { id: 'reminders', page: anyPage, target: '[data-tip="kind-reminder"]' },
     { id: 'colorAdd', page: anyPage, target: '[data-tip="color-add"]' },
     { id: 'planMove', page: anyPage, target: '[data-tip="plan-session"]' },
+    { id: 'aiExamPlan', page: anyPage, target: '[data-tip="ai-exam-plan"]' },
     { id: 'subGroups', page: anyPage, target: '[data-part="sub-groups"]' },
     { id: 'boards', page: anyPage, target: '[data-part="note-board"]' },
 ];

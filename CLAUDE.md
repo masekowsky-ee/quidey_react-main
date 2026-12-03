@@ -885,6 +885,12 @@ allowances per account and day of its time zone (`utils/quota.js`, table `daily_
 `QUOTA_REACHED { kind, max, resetsAt }`. `GET /api/ai/quota` → `{ available, scan, aiLine, resetsAt }` (`available`
 false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `features/ai/ai.js` (`useAiQuota`,
 `readLineWithAi`, `left`). Tests: `AI_FAKE` (JSON answers per job, never in production; "AI_FAIL" in the input fails).
+- **Plan an exam** (the one AI feature for everybody with app access): GoalSheet's topics step, "Mit KI planen" →
+  `planExam` → `POST /api/ai/plan-exam { subjectId, due, topics, name?, examPeriodId? }`: the AI estimates the topics
+  (`modelFor`: Pro `AI_MODEL_PRO`, default Sonnet; else `AI_MODEL`), the server makes the exam goal (study.js
+  `prepareGoal` / `insertGoal`) and plans it (`applyPlan`). Quota kind `exam_plan` (migration 060,
+  `takeExamPlan` / `examPlanStatus`): free 3 a month, Pro 10 a day; `GET /api/ai/quota` → `examPlan { available,
+  used, max, period, resetsAt }`. Privacy: "Klausur mit KI planen" in § 5.
 - Reading a line: `POST /api/ai/parse-entry { text }` (≤ 500 chars; sends the line, today, colour names, my event
   type names) → `{ entry: { kind, name, due, time, durationMinutes, color, eventTypeId, reminders, prio }, quota }`;
   TaskForm fills its fields with it. Privacy: "Zeilen mit KI lesen" in § 5.

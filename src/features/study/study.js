@@ -7,6 +7,7 @@ import { apiFetch, CACHE_MEDIUM } from '../api/api';
 import { track } from '../usage/usage';
 import { refreshTasks } from '../tasks/taskAction';
 import { quietly } from '../api/quietly';
+import { refreshAiQuota } from '../ai/ai';
 
 const SET_SUBJECTS = 'STUDY_SET_SUBJECTS';
 const SUBJECT_SAVED = 'STUDY_SUBJECT_SAVED';
@@ -154,6 +155,21 @@ export const createGoal = (data) => async (dispatch) => {
     const goal = await apiFetch(`${BASE}/goals`, send('POST', data));
     dispatch({ type: GOALS_SET, payload: [goal] });
     return goal;
+};
+
+// "Mit KI planen": { subjectId, due, topics: [name], name?, examPeriodId? }. The AI estimates the topics,
+// the server makes the exam goal and plans it (POST /api/ai/plan-exam): its sessions are new tasks.
+// Rejects with QUOTA_REACHED (data: { period, resetsAt, max }) when no AI plan is left; the allowance is read again either way.
+export const planExam = (data) => async (dispatch) => {
+    try {
+        const { goal } = await apiFetch('/api/ai/plan-exam', send('POST', data));
+        dispatch({ type: GOALS_SET, payload: [goal] });
+        track('study_plan_applied');
+        await reloadTasks(dispatch);
+        return goal;
+    } finally {
+        refreshAiQuota();
+    }
 };
 
 export const updateGoal = (id, change) => async (dispatch) => {

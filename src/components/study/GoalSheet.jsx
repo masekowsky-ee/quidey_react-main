@@ -3,13 +3,16 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft } from '../../features/study/goalDraft';
 import {
-    fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts,
+    fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts, planExam,
     fetchExamPeriods, selectSubjects, selectStudySettings, selectExamPeriods, selectIsUniversity,
 } from '../../features/study/study';
 import { parseParts, pageCount, MAX_PARTS } from '../../features/study/parseParts';
 import { useFocusOnArrival } from '../../features/layout/dragDismiss';
 import { fill, toInputDate } from '../../features/helperFunction';
 import { showToast } from '../../features/toast/toast';
+import { useAiQuota, left } from '../../features/ai/ai';
+import { useProOn } from '../../features/pro/flag';
+import { hhmm } from '../../features/calendar/calendar';
 import { useTranslation } from '../../i18n/useTranslation';
 import { ShapePicker } from './GoalShape.jsx';
 import { FormSheet } from '../QuickAdd.jsx';
@@ -89,6 +92,9 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     // AI answers per part name for the sheet's lifetime (null: asked, no AI answer): a name is sent to the AI once
     const aiCache = useRef({});
     const [aiRunning, setAiRunning] = useState(false);
+    // "Mit KI planen": free accounts a few a month, Pro a few a day (GET /api/ai/quota examPlan)
+    const examPlan = useAiQuota()?.examPlan;
+    const proOn = useProOn();
 
     useStudyLoad((d) => [d(fetchSubjects()), !settings && d(fetchStudySettings())]);
     // the mode arrives with the settings: the periods are asked for once it says university
@@ -292,6 +298,27 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
         }
     };
 
+    // the AI estimates the topics, the server makes and plans the goal: it opens right away
+    const planWithAi = async () => {
+        if (names.length === 0) return;
+        setBusy(true);
+        setError(null);
+        try {
+            const id = await resolveSubject();
+            if (id === undefined) return;
+            const goal = await dispatch(planExam({ subjectId: id, due: fields.due, topics: names, name: fields.name.trim(), ...periodField() }));
+            setCreated(goal);
+            done();
+        } catch (err) {
+            // QUOTA_REACHED: the allowance is read again and the line below the button says so
+            if (err.code !== 'QUOTA_REACHED') setError(String(err.code).startsWith('AI_') ? t('studyAiPlanFailed') : errorText(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const aiPlansLeft = left(examPlan);
+    const aiPlanReset = examPlan?.resetsAt ? new Date(examPlan.resetsAt) : null;
+
     const kindId = useId();
     return (
         <SheetPanel sheet={sheet} close={close} title={t('studyNewGoal')} aside={<span className={own.step}>{fill(t('studyStep'), { n: step })}</span>}>
@@ -402,6 +429,19 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
                     </div>
                 )}
                 {aiFailed && <p className={own.notice} role="status">{t('studyAiFailed')}</p>}
+                {exam && examPlan?.available && (
+                    <div>
+                        <button type="button" className={styles.btn} data-tip="ai-exam-plan" disabled={busy || names.length === 0 || aiPlansLeft === 0} onClick={planWithAi}>
+                            {t('studyAiPlan')}
+                        </button>
+                        <p className={own.hint} role="status">
+                            {aiPlansLeft > 0
+                                ? fill(t(`studyAiPlanLeft_${examPlan.period}`), { n: aiPlansLeft, max: examPlan.max })
+                                : fill(t(`studyAiPlanNoneLeft_${examPlan.period}`), { time: aiPlanReset ? hhmm(aiPlanReset) : '0:00' })}
+                            {aiPlansLeft === 0 && examPlan.period === 'month' && proOn && <> <Link to="/pro">{t('statsFreeHintLink')}</Link></>}
+                        </p>
+                    </div>
+                )}
                 {(names.length > 0 || reviewMin > 0) && (
                     <ul className={own.rows}>
                         {rows.map(row => <EstimateRow key={row.name} row={row} kind={fields.kind} onChange={change} />)}

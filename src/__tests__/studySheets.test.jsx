@@ -8,6 +8,7 @@ import { toInputDate } from '../features/helperFunction';
 import { apiFetch } from '../features/api/api';
 import { SET_ACCESS, LOGIN_SUCCESS } from '../features/auth/authActionTypes'
 import { parseParts } from '../features/study/parseParts'
+import { forgetAiQuota } from '../features/ai/ai'
 import StudyPage from '../components/study/StudyPage'
 import TesterOnly from '../components/TesterOnly'
 
@@ -21,7 +22,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let periods, settings, subjects, replanAnswers, previews, goalSessions
+let periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers
 const part = (id, name, extra = {}) => ({ id, name, position: id, estimateMinutes: 120, estimateSource: 'default', role: 'part', doneAt: null, credit: 0, remaining: 120, ...extra })
 const newGoal = () => ({
     id: 20, subjectId: 1, kind: 'exam', name: 'Klausur Analysis', due: inDays(10), dueTime: null, planMode: 'days', status: 'active',
@@ -65,6 +66,9 @@ beforeEach(() => {
     previews = [previewOf()]
     replanAnswers = []
     goalSessions = []
+    aiQuota = null
+    planExamAnswers = []
+    forgetAiQuota()
     apiFetch.mockImplementation(async (url, options = {}) => {
         const method = options.method ?? 'GET'
         const body = options.body ? JSON.parse(options.body) : undefined
@@ -82,6 +86,12 @@ beforeEach(() => {
             return made
         }
         if (url === `${BASE}/settings`) return settings
+        if (url === '/api/ai/quota') return aiQuota
+        if (url === '/api/ai/plan-exam') {
+            const answer = planExamAnswers.shift()
+            if (answer instanceof Error) throw answer
+            return { goal: newGoal(), examPlan: aiQuota?.examPlan }
+        }
         if (url === `${BASE}/estimate`) {
             return body.ai
                 ? { estimates: body.parts.map(() => ({ minutes: 90, source: 'ai' })), aiUsed: true, aiFailed: false }
@@ -343,6 +353,50 @@ describe('create sheet', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Übernehmen' }))
         await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
         expect(bodyOf(calls(`${BASE}/replan`, 'POST')[0])).toEqual({ inputHash: 'a'.repeat(64) })
+    })
+})
+
+describe('plan an exam with AI', () => {
+    const quotaOf = (used, period = 'month') => ({ available: false, examPlan: { available: true, used, max: period === 'month' ? 3 : 10, period, resetsAt: new Date(Date.now() + 86400000).toISOString() } })
+
+    it('sends the topics and the date, then opens the planned goal', async () => {
+        aiQuota = quotaOf(1)
+        const dialog = await toStepTwo()
+        expect(await within(dialog).findByText('Noch 2 von 3 KI-Plänen diesen Monat')).toBeTruthy()
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
+        expect(bodyOf(calls('/api/ai/plan-exam', 'POST')[0])).toEqual({ subjectId: 1, due: inDays(10), topics: ['Grenzwerte', 'Ableitungen'], name: 'Klausur Analysis' })
+        expect(calls(`${BASE}/goals`, 'POST')).toHaveLength(0)
+        // the allowance is read again after the plan
+        await waitFor(() => expect(calls('/api/ai/quota').length).toBeGreaterThan(1))
+    })
+
+    it('with none left this month it says so and the button stays off', async () => {
+        aiQuota = quotaOf(2)
+        planExamAnswers = [Object.assign(new Error('none'), { status: 429, code: 'QUOTA_REACHED', data: { period: 'month', max: 3 } })]
+        const dialog = await toStepTwo()
+        await within(dialog).findByText('Noch 1 von 3 KI-Plänen diesen Monat')
+        aiQuota = quotaOf(3)
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        expect(await within(dialog).findByText('Diesen Monat keine KI-Pläne mehr.')).toBeTruthy()
+        expect(within(dialog).getByRole('button', { name: /Mit KI planen/ }).disabled).toBe(true)
+        expect(screen.getByTestId('where').textContent).toBe('/study/1?new=goal')
+    })
+
+    it('a failed AI answer leaves the sheet open with a message', async () => {
+        aiQuota = quotaOf(0, 'day')
+        planExamAnswers = [Object.assign(new Error('failed'), { status: 502, code: 'AI_FAILED' })]
+        const dialog = await toStepTwo()
+        await within(dialog).findByText('Noch 10 von 10 KI-Plänen heute')
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'Die KI konnte gerade nicht planen. Versuch es noch mal oder plane selbst.')
+    })
+
+    it('is not offered when the AI is not set up', async () => {
+        aiQuota = { available: false, examPlan: { available: false, used: 0, max: 3, period: 'month' } }
+        const dialog = await toStepTwo()
+        await defaults(dialog, 2)
+        expect(within(dialog).queryByRole('button', { name: /Mit KI planen/ })).toBeNull()
     })
 })
 

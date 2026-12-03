@@ -143,6 +143,8 @@ export default {
     tip_focusNotes_text: 'Halte fest, was dir einfällt. Die Notiz landet in deinem Notizbuch.',
     tip_focusSettings_title: 'Alles Weitere',
     tip_focusSettings_text: 'Pomodoro-Längen, Geräusche zum Konzentrieren, Lernmethoden und der Ruhemodus.',
+    tip_aiExamPlan_title: 'Klausur mit KI planen',
+    tip_aiExamPlan_text: 'Trag die Themen ein, die KI schätzt sie und plant die Klausur gleich in deinen Kalender. Ohne Pro dreimal im Monat.',
     tip_studyGoal_title: 'Ein Lernziel anlegen',
     tip_studyGoal_text: 'Prüfung, Abgabe oder Vortrag mit Datum. Quidey teilt es in Themen und plant die Lernzeiten in deinen Kalender.',
     tip_studyGrades_title: 'Deine Noten',
