@@ -21,7 +21,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let settings, subjects, replanAnswers, previews, goalSessions
+let periods, settings, subjects, replanAnswers, previews, goalSessions
 const part = (id, name, extra = {}) => ({ id, name, position: id, estimateMinutes: 120, estimateSource: 'default', role: 'part', doneAt: null, credit: 0, remaining: 120, ...extra })
 const newGoal = () => ({
     id: 20, subjectId: 1, kind: 'exam', name: 'Klausur Analysis', due: inDays(10), dueTime: null, planMode: 'days', status: 'active',
@@ -61,6 +61,7 @@ beforeEach(() => {
         { id: 1, name: 'Mathe', emoji: null, color: 'blue', archived: false, nextGoal: null },
         { id: 2, name: 'Physik', emoji: null, color: 'green', archived: false, nextGoal: null },
     ]
+    periods = [{ id: 7, name: 'Winterklausuren', startsOn: inDays(30), endsOn: inDays(44) }]
     previews = [previewOf()]
     replanAnswers = []
     goalSessions = []
@@ -72,6 +73,12 @@ beforeEach(() => {
             if (body.name === 'Mathe') throw Object.assign(new Error('exists'), { status: 400, code: 'subject_exists' })
             const made = { id: 9, name: body.name, emoji: null, color: null, archived: false, nextGoal: null }
             subjects = [...subjects, made]
+            return made
+        }
+        if (url === `${BASE}/exam-periods` && method === 'GET') return periods
+        if (url === `${BASE}/exam-periods` && method === 'POST') {
+            const made = { id: 8, ...body }
+            periods = [...periods, made]
             return made
         }
         if (url === `${BASE}/settings`) return settings
@@ -522,5 +529,61 @@ describe('plan preview', () => {
         expect(within(dialog).queryByRole('button', { name: 'Übernehmen' })).toBeNull()
         fireEvent.click(within(dialog).getAllByRole('button', { name: 'Schließen' }).at(-1))
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+})
+
+describe('exam periods (university mode)', () => {
+    const university = () => { settings.studyMode = 'university' }
+
+    it('the goal sheet offers periods only in university mode', async () => {
+        open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        await waitFor(() => expect(calls(`${BASE}/settings`).length).toBeGreaterThan(0))
+        expect(within(dialog).queryByLabelText('Prüfungsphase (optional)')).toBeNull()
+        cleanup()
+        university()
+        open('/study/1?new=goal')
+        expect(await screen.findByLabelText('Prüfungsphase (optional)')).toBeTruthy()
+    })
+
+    it('picking a period sets the date to its start; a date typed by hand stays', async () => {
+        university()
+        open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        const picker = await screen.findByLabelText('Prüfungsphase (optional)')
+        await waitFor(() => expect(within(picker).getByRole('option', { name: 'Winterklausuren' })).toBeTruthy())
+        fireEvent.change(picker, { target: { value: '7' } })
+        expect(within(dialog).getByLabelText('Datum').value).toBe(inDays(30))
+        fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: inDays(33) } })
+        fireEvent.change(picker, { target: { value: '' } })
+        fireEvent.change(picker, { target: { value: '7' } })
+        expect(within(dialog).getByLabelText('Datum').value).toBe(inDays(33))
+        fireEvent.change(within(dialog).getByLabelText('Name des Ziels'), { target: { value: 'Analysis' } })
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Nur Termin' }))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Termin anlegen' }))
+        await waitFor(() => expect(calls(`${BASE}/goals`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/goals`, 'POST')[0]).due).toBe(inDays(33))
+        expect(bodyOf(calls(`${BASE}/goals`, 'POST')[0]).examPeriodId).toBe(7)
+    })
+
+    it('the subject list shows the periods and adds one through a sheet', async () => {
+        university()
+        open('/study')
+        expect(await screen.findByText('Winterklausuren')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Prüfungsphase hinzufügen' }))
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Sommer' } })
+        fireEvent.change(within(dialog).getByLabelText('Beginn'), { target: { value: inDays(200) } })
+        fireEvent.change(within(dialog).getByLabelText('Ende'), { target: { value: inDays(214) } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/exam-periods`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/exam-periods`, 'POST')[0])).toEqual({ name: 'Sommer', startsOn: inDays(200), endsOn: inDays(214) })
+        expect(await screen.findByText('Sommer')).toBeTruthy()
+    })
+
+    it('the list is not there in school mode', async () => {
+        open('/study')
+        await screen.findByText('Mathe')
+        expect(screen.queryByText('Prüfungsphasen')).toBeNull()
     })
 })

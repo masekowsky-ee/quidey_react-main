@@ -16,8 +16,11 @@ const GOAL_REMOVED = 'STUDY_GOAL_REMOVED';
 const SETTINGS_SET = 'STUDY_SETTINGS_SET';
 const STATUS_SET = 'STUDY_STATUS_SET';
 const PREVIEW_SET = 'STUDY_PREVIEW_SET';
+const PERIODS_SET = 'STUDY_PERIODS_SET';
+const PERIOD_SAVED = 'STUDY_PERIOD_SAVED';
+const PERIOD_REMOVED = 'STUDY_PERIOD_REMOVED';
 
-const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null };
+const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [] };
 
 export default function studyReducer(state = initialState, action) {
     switch (action.type) {
@@ -56,6 +59,21 @@ export default function studyReducer(state = initialState, action) {
             return { ...state, status: action.payload };
         case PREVIEW_SET:
             return { ...state, preview: action.payload };
+        case PERIODS_SET:
+            return { ...state, examPeriods: action.payload };
+        case PERIOD_SAVED: {
+            const saved = action.payload;
+            const known = state.examPeriods.some(p => p.id === saved.id);
+            const list = known ? state.examPeriods.map(p => (p.id === saved.id ? saved : p)) : [...state.examPeriods, saved];
+            return { ...state, examPeriods: list.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.id - b.id) };
+        }
+        case PERIOD_REMOVED:
+            return {
+                ...state,
+                examPeriods: state.examPeriods.filter(p => p.id !== action.payload),
+                // the server keeps a period's goals and clears the link
+                goals: Object.fromEntries(Object.entries(state.goals).map(([id, g]) => [id, g.examPeriodId === action.payload ? { ...g, examPeriodId: null } : g])),
+            };
         default:
             return state;
     }
@@ -98,6 +116,25 @@ export const deleteSubject = (id) => async (dispatch) => {
     return result;
 };
 
+// ---------- exam periods (university mode) ----------
+export const fetchExamPeriods = () => async (dispatch) => {
+    const list = await apiFetch(`${BASE}/exam-periods`);
+    dispatch({ type: PERIODS_SET, payload: list });
+    return list;
+};
+
+// id null: a new period. { name, startsOn, endsOn } (a change may send only some)
+export const saveExamPeriod = (id, data) => async (dispatch) => {
+    const period = await apiFetch(id == null ? `${BASE}/exam-periods` : `${BASE}/exam-periods/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    dispatch({ type: PERIOD_SAVED, payload: period });
+    return period;
+};
+
+export const deleteExamPeriod = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/exam-periods/${id}`, send('DELETE'));
+    dispatch({ type: PERIOD_REMOVED, payload: id });
+};
+
 // ---------- goals ----------
 export const fetchGoal = (id) => async (dispatch) => {
     const goal = await apiFetch(`${BASE}/goals/${id}`);
@@ -112,7 +149,7 @@ export const fetchGoals = (subjectId) => async (dispatch) => {
     return list;
 };
 
-// { subjectId, kind, name, due, dueTime?, planMode, parts: [{ name, estimateMinutes, estimateSource? }] }
+// { subjectId, kind, name, due, examPeriodId?, dueTime?, planMode, parts: [{ name, estimateMinutes, estimateSource? }] }
 export const createGoal = (data) => async (dispatch) => {
     const goal = await apiFetch(`${BASE}/goals`, send('POST', data));
     dispatch({ type: GOALS_SET, payload: [goal] });
@@ -264,4 +301,5 @@ export const selectGoal = (id) => (state) => state.study.goals[id];
 export const selectStudyStatus = (state) => state.study.status;
 export const selectPlanPreview = (state) => state.study.preview;
 export const selectStudySettings = (state) => state.study.settings;
+export const selectExamPeriods = (state) => state.study.examPeriods;
 export const selectIsUniversity = (state) => state.study.settings?.studyMode === 'university';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { fetchSubjects, saveSubject, selectSubjects } from '../../features/study/study';
+import { fetchSubjects, fetchStudySettings, saveSubject, selectSubjects, selectStudySettings, selectIsUniversity } from '../../features/study/study';
 import { showToast } from '../../features/toast/toast';
 import { groupColorAttr } from '../../features/tasks/taskColors';
 import TaskColorButton from '../task/TaskColorButton.jsx';
@@ -16,6 +16,8 @@ import { countdownText, useStudyError } from './studyUi';
 import styles from './Study.module.css';
 import ScanSheet from '../scan/ScanSheet.jsx';
 import HomeworkSuggestions from './HomeworkSuggestions.jsx';
+import ExamPeriods from './ExamPeriods.jsx';
+import { useStudyLoad } from './useStudyLoad.js';
 import { useAiQuota } from '../../features/ai/ai';
 import { quietly } from '../../features/api/quietly';
 
@@ -62,6 +64,9 @@ export default function SubjectList() {
     const dispatch = useDispatch();
     const errorText = useStudyError();
     const subjects = useSelector(selectSubjects);
+    const isUniversity = useSelector(selectIsUniversity);
+    const studySettings = useSelector(selectStudySettings);
+    useStudyLoad((d) => [!studySettings && d(fetchStudySettings())]);
     const [loaded, setLoaded] = useState(false);
     const aiQuota = useAiQuota();
     const [scanning, setScanning] = useState(false);
@@ -147,6 +152,7 @@ export default function SubjectList() {
                     )}
                 </>
             )}
+            {isUniversity && <ExamPeriods />}
         </div>
     );
 }

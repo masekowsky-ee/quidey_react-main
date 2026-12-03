@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft } from '../../features/study/goalDraft';
 import {
     fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts,
-    selectSubjects, selectStudySettings,
+    fetchExamPeriods, selectSubjects, selectStudySettings, selectExamPeriods, selectIsUniversity,
 } from '../../features/study/study';
 import { parseParts, pageCount, MAX_PARTS } from '../../features/study/parseParts';
 import { useFocusOnArrival } from '../../features/layout/dragDismiss';
@@ -62,6 +62,8 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     const errorText = useStudyError();
     const subjects = useSelector(selectSubjects).filter(s => !s.archived);
     const settings = useSelector(selectStudySettings);
+    const isUniversity = useSelector(selectIsUniversity);
+    const periods = useSelector(selectExamPeriods);
     const nameRef = useRef(null);
     useFocusOnArrival(nameRef);
 
@@ -70,7 +72,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     const [step, setStep] = useState(draft ? Math.min(draft.step ?? 1, 2) : 1);
     const [fields, setFields] = useState(() => ({
         // planMode null: not picked yet, see `planMode` below
-        kind: 'exam', name: '', subject: subjectId == null ? '' : String(subjectId), newSubject: '', due: '', dueTime: '', studyFrom: '', studyTo: '', planMode: null, shape: null,
+        kind: 'exam', name: '', subject: subjectId == null ? '' : String(subjectId), newSubject: '', due: '', examPeriodId: '', dueTime: '', studyFrom: '', studyTo: '', planMode: null, shape: null,
         ...(draft?.fields ?? {}),
     }));
     const set = (changes) => { setFields(prev => ({ ...prev, ...changes })); setError(null); };
@@ -89,6 +91,8 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     const [aiRunning, setAiRunning] = useState(false);
 
     useStudyLoad((d) => [d(fetchSubjects()), !settings && d(fetchStudySettings())]);
+    // the mode arrives with the settings: the periods are asked for once it says university
+    useStudyLoad((d) => [isUniversity && d(fetchExamPeriods())], isUniversity);
 
     useEffect(() => {
         if (created) { clearGoalDraft(); return; }
@@ -189,6 +193,16 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
         [name]: { minutes: Math.min(MAX, Math.max(MIN, (prev[name]?.minutes ?? DEFAULT_MINUTES[fields.kind]) + delta)), source: 'manual' },
     }));
 
+    // a period gives the date its first day, unless the date was set by hand (empty or the previous period's day)
+    const pickPeriod = (value) => {
+        const next = periods.find(p => String(p.id) === value);
+        const prev = periods.find(p => String(p.id) === fields.examPeriodId);
+        const followsPeriod = !fields.due || fields.due === prev?.startsOn;
+        set({ examPeriodId: value, ...(followsPeriod ? { due: next?.startsOn ?? '' } : {}) });
+    };
+    const periodField = () => (fields.examPeriodId && periods.some(p => String(p.id) === fields.examPeriodId)
+        ? { examPeriodId: Number(fields.examPeriodId) } : {});
+
     const step1Valid = fields.name.trim() && fields.due >= today && (inline ? fields.newSubject.trim() : subject);
 
     const dateOnly = planMode === 'none';
@@ -232,7 +246,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
             const id = await resolveSubject();
             if (id === undefined) return;
             const goal = await dispatch(createGoal({
-                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due,
+                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due, ...periodField(),
                 ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode: 'none',
                 ...(fields.shape ? { shape: fields.shape } : {}), parts: [],
             }));
@@ -259,7 +273,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
             const id = await resolveSubject();
             if (id === undefined) return;
             const goal = await dispatch(createGoal({
-                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due,
+                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due, ...periodField(),
                 ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode, ...windowFields(),
                 ...(fields.shape ? { shape: fields.shape } : {}),
                 parts: rows.map(r => ({ name: r.name, estimateMinutes: r.minutes, estimateSource: r.source })),
@@ -312,6 +326,15 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
                     <label className={own.field}>
                         <span className={own.label}>{t('studyNewSubjectName')}</span>
                         <input type="text" value={fields.newSubject} maxLength={SUBJECT_MAX} onChange={(e) => set({ newSubject: e.target.value })} />
+                    </label>
+                )}
+                {isUniversity && periods.length > 0 && (
+                    <label className={own.field}>
+                        <span className={own.label}>{t('studyExamPeriodPick')}</span>
+                        <select value={fields.examPeriodId} onChange={(e) => pickPeriod(e.target.value)}>
+                            <option value="">{t('studyExamPeriodNone')}</option>
+                            {periods.map(p => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
+                        </select>
                     </label>
                 )}
                 <div className={own.two}>

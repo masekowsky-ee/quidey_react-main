@@ -8,7 +8,7 @@ import { SET_ACCESS } from '../features/auth/authActionTypes'
 import {
     fetchSubjects, saveSubject, deleteSubject, fetchGoal, fetchGoals, deleteGoal,
     fetchStudySettings, saveStudySettings, fetchStudyStatus, fetchPlanPreview, applyPlan,
-    studyNow, unpinSession, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus, selectIsUniversity,
+    studyNow, unpinSession, fetchExamPeriods, saveExamPeriod, deleteExamPeriod, selectExamPeriods, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus, selectIsUniversity,
 } from '../features/study/study'
 import { PUSH_KINDS } from '../features/pwa/push'
 import { NATIVE_CHANNELS } from '../features/native/nativePush'
@@ -43,6 +43,31 @@ beforeEach(() => {
         return []
     })
     window.matchMedia = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+})
+
+describe('exam periods in the slice', () => {
+    it('loads, saves in date order, edits and deletes (goals lose the link)', async () => {
+        const store = makeStore({ relaxedChecks: true })
+        const a = { id: 1, name: 'Sommer', startsOn: '2027-07-01', endsOn: '2027-07-15' }
+        apiFetch.mockResolvedValueOnce([a])
+        await store.dispatch(fetchExamPeriods())
+        expect(selectExamPeriods(store.getState())).toEqual([a])
+        const b = { id: 2, name: 'Winter', startsOn: '2027-02-01', endsOn: '2027-02-12' }
+        apiFetch.mockResolvedValueOnce(b)
+        await store.dispatch(saveExamPeriod(null, { name: 'Winter', startsOn: b.startsOn, endsOn: b.endsOn }))
+        expect(selectExamPeriods(store.getState()).map(p => p.id)).toEqual([2, 1])
+        expect(calls('/api/tester/study/exam-periods', 'POST')).toHaveLength(1)
+        apiFetch.mockResolvedValueOnce({ ...b, name: 'Winter 27' })
+        await store.dispatch(saveExamPeriod(2, { name: 'Winter 27' }))
+        expect(selectExamPeriods(store.getState())[0].name).toBe('Winter 27')
+        expect(calls('/api/tester/study/exam-periods/2', 'PATCH')).toHaveLength(1)
+        apiFetch.mockResolvedValueOnce({ id: 5, subjectId: 1, examPeriodId: 2, parts: [], sessions: [] })
+        await store.dispatch(fetchGoal(5))
+        apiFetch.mockResolvedValueOnce(null)
+        await store.dispatch(deleteExamPeriod(2))
+        expect(selectExamPeriods(store.getState()).map(p => p.id)).toEqual([1])
+        expect(selectGoal(5)(store.getState()).examPeriodId).toBeNull()
+    })
 })
 
 describe('study slice', () => {
