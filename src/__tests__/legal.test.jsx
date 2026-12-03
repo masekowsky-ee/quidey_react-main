@@ -190,7 +190,7 @@ describe('anonymous usage statistics in the legal texts', () => {
     const norm = (t) => t.replace(/\s+/g, ' ')
 
     it('has the current version date', () => {
-        expect(LEGAL_VERSION_DATE).toBe('07.11.2026 (anonyme Nutzungsstatistik mit Einwilligung)')
+        expect(LEGAL_VERSION_DATE).toBe('04.12.2026 (Klausur mit KI planen)')
     })
 
     it('the privacy page explains the opt-in statistics', () => {

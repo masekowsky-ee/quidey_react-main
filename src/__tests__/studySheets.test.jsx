@@ -90,7 +90,7 @@ beforeEach(() => {
         if (url === '/api/ai/plan-exam') {
             const answer = planExamAnswers.shift()
             if (answer instanceof Error) throw answer
-            return { goal: newGoal(), examPlan: aiQuota?.examPlan }
+            return { goal: newGoal(), planned: answer !== 'unplanned', examPlan: aiQuota?.examPlan }
         }
         if (url === `${BASE}/estimate`) {
             return body.ai
@@ -127,8 +127,9 @@ function Where() {
 
 function open(path) {
     const page = <TesterOnly fallback={<Navigate to="/" replace />}><StudyPage /></TesterOnly>
+    const store = makeStore()
     render(
-        <Provider store={makeStore()}>
+        <Provider store={store}>
             <MemoryRouter initialEntries={[path]}>
                 <Where />
                 <Routes>
@@ -141,6 +142,7 @@ function open(path) {
             </MemoryRouter>
         </Provider>,
     )
+    return store
 }
 
 async function toStepTwo({ parts = 'Grenzwerte\nAbleitungen' } = {}) {
@@ -365,10 +367,35 @@ describe('plan an exam with AI', () => {
         expect(await within(dialog).findByText('Noch 2 von 3 KI-Plänen diesen Monat')).toBeTruthy()
         fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
         await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
-        expect(bodyOf(calls('/api/ai/plan-exam', 'POST')[0])).toEqual({ subjectId: 1, due: inDays(10), topics: ['Grenzwerte', 'Ableitungen'], name: 'Klausur Analysis' })
+        expect(bodyOf(calls('/api/ai/plan-exam', 'POST')[0])).toEqual({
+            subjectId: 1, due: inDays(10), topics: ['Grenzwerte', 'Ableitungen'], name: 'Klausur Analysis', planMode: 'slots', review: true,
+        })
         expect(calls(`${BASE}/goals`, 'POST')).toHaveLength(0)
         // the allowance is read again after the plan
         await waitFor(() => expect(calls('/api/ai/quota').length).toBeGreaterThan(1))
+    })
+
+    it('sends what was picked in the sheet: mode, time, study window, shape, no review', async () => {
+        aiQuota = quotaOf(0)
+        planExamAnswers = ['unplanned']
+        const store = open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name des Ziels'), { target: { value: 'Klausur Analysis' } })
+        fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: inDays(10) } })
+        fireEvent.change(within(dialog).getByLabelText('Uhrzeit (optional)'), { target: { value: '09:30' } })
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Nur an Tagen' }))
+        fireEvent.change(within(dialog).getByLabelText('Lernen von'), { target: { value: inDays(1) } })
+        fireEvent.change(within(dialog).getByLabelText('Lernen bis'), { target: { value: inDays(8) } })
+        fireEvent.click(within(dialog).getByLabelText('Stern'))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Weiter' }))
+        fireEvent.change(await screen.findByLabelText('Themen, eins pro Zeile'), { target: { value: Array.from({ length: 40 }, (_, i) => `T${i}`).join('\n') } })
+        fireEvent.click(await within(dialog).findByRole('button', { name: 'Wiederholung entfernen' }))
+        fireEvent.click(await within(dialog).findByRole('button', { name: /Mit KI planen/ }))
+        await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
+        const body = bodyOf(calls('/api/ai/plan-exam', 'POST')[0])
+        expect(body).toMatchObject({ planMode: 'days', dueTime: '09:30', studyFrom: inDays(1), studyTo: inDays(8), shape: 'star', review: false })
+        expect(body.topics).toHaveLength(39)
+        expect(JSON.stringify(store.getState().toast)).toContain('noch nicht eingeplant')
     })
 
     it('with none left this month it says so and the button stays off', async () => {

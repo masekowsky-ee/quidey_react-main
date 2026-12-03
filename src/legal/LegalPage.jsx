@@ -468,9 +468,8 @@ function Privacy() {
                 auf „Mit KI planen“, schickt der Quidey-Server an Anthropic: den Namen des Fachs, die Tage bis zur
                 Klausur und die Themen, die du eingetragen hast. Nicht übermittelt werden dein Name, Benutzername, deine
                 E-Mail-Adresse, Nutzer-ID oder andere Daten. Zurück kommen die Themen mit geschätzten Minuten; daraus legt
-                Quidey das Lernziel an und plant es wie jedes andere. Ohne Quidey Pro sind drei solche Pläne im Monat
-                möglich, mit Pro zehn am Tag; dafür zählt der Server die Pläne je Tag (nur die Zahl, nach gut einem Monat
-                gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO durch das Tippen auf
+                Quidey das Lernziel an und plant es wie jedes andere. {proBuilt() ? 'Ohne Quidey Pro sind drei solche Pläne im Monat möglich, mit Pro zehn am Tag' : 'Drei solche Pläne sind im Monat möglich'};
+                dafür zählt der Server die Pläne je Tag (nur die Zahl, nach gut einem Monat gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO durch das Tippen auf
                 „Mit KI planen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
             </p>
             <p>

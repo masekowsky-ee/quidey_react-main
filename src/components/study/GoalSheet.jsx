@@ -32,6 +32,8 @@ const SUBJECT_MAX = 60;
 const NEW_SUBJECT = 'new';
 const DEFAULT_MINUTES = { exam: 120, assignment: 180, presentation: 90, other: 120 };
 const DEBOUNCE_MS = 400;
+// the server's limit for "Mit KI planen": an exam's goal has room for 39 topics beside its review part
+const AI_TOPICS_MAX = MAX_PARTS - 1;
 
 // The same rule as the server: 15 % of the other estimates, 60-240 (shown only; the server adds the part)
 const reviewMinutes = (minutes) => Math.min(240, Math.max(60, Math.round(minutes.reduce((s, m) => s + m, 0) * 0.15)));
@@ -304,9 +306,20 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
         setBusy(true);
         setError(null);
         try {
+            const latest = settings ?? await dispatch(fetchStudySettings());
+            if (planMode === 'slots' && !(latest?.windows?.length > 0)) {
+                setNoWindows(true);
+                setStep(3);
+                return;
+            }
             const id = await resolveSubject();
             if (id === undefined) return;
-            const goal = await dispatch(planExam({ subjectId: id, due: fields.due, topics: names, name: fields.name.trim(), ...periodField() }));
+            const { goal, planned } = await dispatch(planExam({
+                subjectId: id, due: fields.due, topics: names.slice(0, AI_TOPICS_MAX), name: fields.name.trim(), ...periodField(),
+                ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode, ...windowFields(),
+                ...(fields.shape ? { shape: fields.shape } : {}), review: reviewOn,
+            }));
+            if (!planned) dispatch(showToast(t('studyAiPlanNotPlanned')));
             setCreated(goal);
             done();
         } catch (err) {

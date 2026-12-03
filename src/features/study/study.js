@@ -157,16 +157,18 @@ export const createGoal = (data) => async (dispatch) => {
     return goal;
 };
 
-// "Mit KI planen": { subjectId, due, topics: [name], name?, examPeriodId? }. The AI estimates the topics,
-// the server makes the exam goal and plans it (POST /api/ai/plan-exam): its sessions are new tasks.
+// "Mit KI planen": { subjectId, due, topics: [name] (≤ 39), name?, examPeriodId?, planMode?, dueTime?, studyFrom?,
+// studyTo?, shape?, review? }. The AI estimates the topics, the server makes the exam goal and plans it
+// (POST /api/ai/plan-exam): its sessions are new tasks. Resolves with { goal, planned } (planned false: the
+// planner refused, the goal has no sessions yet).
 // Rejects with QUOTA_REACHED (data: { period, resetsAt, max }) when no AI plan is left; the allowance is read again either way.
 export const planExam = (data) => async (dispatch) => {
     try {
-        const { goal } = await apiFetch('/api/ai/plan-exam', send('POST', data));
+        const { goal, planned } = await apiFetch('/api/ai/plan-exam', send('POST', data));
         dispatch({ type: GOALS_SET, payload: [goal] });
         track('study_plan_applied');
         await reloadTasks(dispatch);
-        return goal;
+        return { goal, planned };
     } finally {
         refreshAiQuota();
     }
