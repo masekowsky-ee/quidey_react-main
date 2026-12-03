@@ -208,6 +208,18 @@ describe('Settings → Lernen', () => {
         expect(calls('/api/tester/study/settings').length).toBeGreaterThan(0)
     })
 
+    it('shows the Untis section in school mode and hides it, with its nav entry, in university mode', async () => {
+        const untis = { name: 'Stundenplan (Untis)' }
+        renderSettings()
+        await screen.findByRole('group', { name: 'Mo' })
+        expect(screen.getAllByText(untis.name).length).toBeGreaterThan(0)
+        cleanup()
+        settings = { ...SETTINGS, studyMode: 'university' }
+        renderSettings()
+        await screen.findByRole('group', { name: 'Mo' })
+        expect(screen.queryByText(untis.name)).toBeNull()
+    })
+
     it('adds a window and saves everything with one Speichern', async () => {
         renderSettings()
         const monday = await screen.findByRole('group', { name: 'Mo' })
