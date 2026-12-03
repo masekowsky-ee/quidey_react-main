@@ -23,6 +23,7 @@ function Form({ settings }) {
     const [sessionMinutes, setSessionMinutes] = useState(String(settings.sessionMinutes));
     const [dailyMaxMinutes, setDailyMaxMinutes] = useState(String(settings.dailyMaxMinutes));
     const [aiAuto, setAiAuto] = useState(settings.aiAuto);
+    const [studyMode, setStudyMode] = useState(settings.studyMode ?? 'school');
     const [gradeScale, setGradeScale] = useState(settings.gradeScale ?? 'points');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
@@ -50,6 +51,7 @@ function Form({ settings }) {
                 dailyMaxMinutes: Number(dailyMaxMinutes),
                 aiAuto,
                 gradeScale,
+                studyMode,
             }));
             setSaved(true);
             // the setup changed (spec §3): with a goal being planned, the preview opens (ruling 30)
@@ -104,6 +106,17 @@ function Form({ settings }) {
             <Row title={t('studyDailyMax')} hint={t('studyDailyMaxHint')}>
                 <NumberField label={t('studyDailyMax')} value={dailyMaxMinutes} range={DAILY_RANGE}
                     onChange={(v) => touch(() => setDailyMaxMinutes(v))} />
+            </Row>
+            <Row title={t('studyMode')} hint={t('studyModeHint')}>
+                <div className={ui.segmented} role="radiogroup" aria-label={t('studyMode')}>
+                    {['school', 'university'].map(mode => (
+                        <button key={mode} type="button" role="radio" aria-checked={studyMode === mode}
+                            className={studyMode === mode ? ui.segmentActive : undefined}
+                            onClick={() => touch(() => setStudyMode(mode))}>
+                            {t(`studyMode_${mode}`)}
+                        </button>
+                    ))}
+                </div>
             </Row>
             <Row title={t('studyGradeScale')} hint={t('studyGradeScaleHint')}>
                 <div className={ui.segmented} role="radiogroup" aria-label={t('studyGradeScale')}>

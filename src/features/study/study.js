@@ -264,3 +264,4 @@ export const selectGoal = (id) => (state) => state.study.goals[id];
 export const selectStudyStatus = (state) => state.study.status;
 export const selectPlanPreview = (state) => state.study.preview;
 export const selectStudySettings = (state) => state.study.settings;
+export const selectIsUniversity = (state) => state.study.settings?.studyMode === 'university';

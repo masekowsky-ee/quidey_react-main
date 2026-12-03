@@ -8,7 +8,7 @@ import { SET_ACCESS } from '../features/auth/authActionTypes'
 import {
     fetchSubjects, saveSubject, deleteSubject, fetchGoal, fetchGoals, deleteGoal,
     fetchStudySettings, saveStudySettings, fetchStudyStatus, fetchPlanPreview, applyPlan,
-    studyNow, unpinSession, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus,
+    studyNow, unpinSession, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus, selectIsUniversity,
 } from '../features/study/study'
 import { PUSH_KINDS } from '../features/pwa/push'
 import { NATIVE_CHANNELS } from '../features/native/nativePush'
@@ -102,6 +102,15 @@ describe('study slice', () => {
         expect(calls('/api/tester/study/goals/5?sessions=delete', 'DELETE')).toHaveLength(1)
         expect(selectGoal(5)(store.getState())).toBeUndefined()
         expect(calls('/api/tasks')).toHaveLength(1)
+    })
+
+    it('selectIsUniversity is true only in university mode', async () => {
+        const store = makeStore({ relaxedChecks: true })
+        expect(selectIsUniversity(store.getState())).toBe(false)
+        await store.dispatch(fetchStudySettings())
+        expect(selectIsUniversity(store.getState())).toBe(false)
+        await store.dispatch(saveStudySettings({ studyMode: 'university' }))
+        expect(selectIsUniversity(store.getState())).toBe(true)
     })
 
     it('settings and status are stored', async () => {
@@ -209,7 +218,7 @@ describe('Settings → Lernen', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
         await waitFor(() => expect(calls('/api/tester/study/settings', 'PUT')).toHaveLength(1))
         expect(JSON.parse(calls('/api/tester/study/settings', 'PUT')[0][1].body)).toEqual({
-            windows: [{ weekday: 1, start: '15:00', end: '19:00' }], sessionMinutes: 45, dailyMaxMinutes: 180, aiAuto: false, gradeScale: 'points',
+            windows: [{ weekday: 1, start: '15:00', end: '19:00' }], sessionMinutes: 45, dailyMaxMinutes: 180, aiAuto: false, gradeScale: 'points', studyMode: 'school',
         })
     })
 

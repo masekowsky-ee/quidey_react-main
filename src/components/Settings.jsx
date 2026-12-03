@@ -18,6 +18,7 @@ import { saveAllDayTime, selectAllDayTime } from '../features/tasks/reminders';
 import EventTypeSettings from './EventTypeSettings.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useHashTarget } from '../features/layout/hashTarget';
+import { fetchStudySettings, selectStudySettings, selectIsUniversity } from '../features/study/study';
 import UntisSettings from './untis/UntisSettings.jsx';
 import MicrophoneSettings from './voice/MicrophoneSettings.jsx';
 import TesterOnly from './TesterOnly.jsx';
@@ -329,7 +330,13 @@ export default function Settings(){
     }, [legacy, navigate]);
     useHashTarget();
 
-    const there = { alarms: isNativeApp(), analytics: analytics.available, android: Boolean(apk), install: installState !== 'unavailable' };
+    const isUniversity = useSelector(selectIsUniversity);
+    const studyLoaded = useSelector(selectStudySettings) !== null;
+    useEffect(() => {
+        if (!studyLoaded) dispatch(fetchStudySettings()).catch(() => {});
+    }, [studyLoaded, dispatch]);
+
+    const there = { untis: !isUniversity, alarms: isNativeApp(), analytics: analytics.available, android: Boolean(apk), install: installState !== 'unavailable' };
     const groups = GROUPS.map(group => ({ ...group, sections: group.sections.filter(([id]) => there[id] ?? true) }));
     const ids = groups.flatMap(group => group.sections.map(([id]) => id));
     const idsKey = ids.join();
@@ -491,9 +498,10 @@ export default function Settings(){
                         <EventTypeSettings embedded />
                     </SettingSection>
 
-                    <SettingSection id="untis" title={t('untisSettingsTitle')} description={t('untisSettingsHint')}>
-                        <UntisSettings />
-                    </SettingSection>
+                    {!isUniversity &&
+                        <SettingSection id="untis" title={t('untisSettingsTitle')} description={t('untisSettingsHint')}>
+                            <UntisSettings />
+                        </SettingSection>}
 
                     <SettingSection id="study" title={t('studySettingsTitle')} description={t('studySettingsHint')}>
                         <StudySettings />
