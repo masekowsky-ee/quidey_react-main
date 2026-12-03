@@ -13,6 +13,7 @@ with `npm run bundle` → `android/app/build/outputs/bundle/release/app-release.
 | Firebase project | console.firebase.google.com | Add an Android app `com.quidey.app`, download `google-services.json` → `android/app/`. Then Project settings → Service accounts → "Generate new private key" → put the JSON on the server, `FIREBASE_SERVICE_ACCOUNT_FILE=` in the backend `.env`. |
 | Google sign-in | console.cloud.google.com (same project as Firebase) | APIs & Services → OAuth consent screen (external, app name Quidey, support mail, links to app.quidey.com/datenschutz and /nutzungsbedingungen). Credentials: **Web application** client (redirect URI `https://app.quidey.com/auth/google`, + `http://localhost:5173/auth/google`) → its id into `VITE_GOOGLE_CLIENT_ID` (web `.env.production.local`, app `.env.android`) and `GOOGLE_CLIENT_IDS` (backend). **Android** clients for `com.quidey.app` with the SHA-1s from `quidey-android-keys/fingerprints.txt` (upload key, debug key) **and the app signing key's SHA-1** from Play Console → App integrity (after the first upload). |
 | Subscription product | Play Console → Monetize → Subscriptions | Product id `quidey_pro`, name "Quidey Pro". Base plans: `monthly` (auto-renewing, 1 month, 2,99 €) and `yearly` (auto-renewing, 1 year, 25,00 €). Prices for other countries: let Play convert. Activate both. |
+| Subscription product Max | Play Console → Monetize → Subscriptions | Product id `quidey_max` (else set `PLAY_PRODUCT_ID_MAX` on the server), name "Quidey Max". Base plans: `monthly` (auto-renewing, 1 month, 5,99 €) and `yearly` (auto-renewing, 1 year, 49,00 €). Activate both. Every Max plan must cost more per unit of time than every Pro plan in each country (the in-app upgrade replaces Pro with `CHARGE_PRORATED_PRICE`, which Play allows only for upgrades). |
 | Play API access for the server | Play Console → Users and permissions → invite the service account (Google Cloud, e.g. the Firebase one) with "View financial data" and "Manage orders and subscriptions" | Its JSON key → `PLAY_SERVICE_ACCOUNT_FILE=` on the server. |
 | Real-time notifications | Google Cloud → Pub/Sub: topic `play-billing`, grant `google-play-developer-notifications@system.gserviceaccount.com` "Pub/Sub Publisher"; push subscription to `https://api.quidey.com/api/billing/play-notifications?token=<PLAY_RTDN_TOKEN>`; Play Console → Monetization setup → topic name | `PLAY_RTDN_TOKEN=` (long random) on the server. |
 | Stripe (web) | dashboard.stripe.com | Product "Quidey Pro" with prices 2,99 €/month and 25 €/year → `STRIPE_PRICE_MONTHLY/YEARLY`; webhook `https://api.quidey.com/api/billing/stripe-webhook` (events `checkout.session.completed`, `customer.subscription.created/updated/deleted`) → `STRIPE_WEBHOOK_SECRET`; `STRIPE_SECRET_KEY`. Customer portal: allow cancel + switch plan + update payment method. Business settings: no tax collection (§ 19 UStG). |
@@ -124,6 +125,13 @@ payment details).
 | App info and performance: diagnostics (device model, Android / app version) — Firebase | yes | Analytics | optional (same consent) |
 | Approximate location (region derived from the IP by Google Analytics) | yes | Analytics | optional (same consent) |
 | Precise location, contacts, health, financial info (card numbers), web history, audio | **no** | | |
+
+**Offline copy:** the app keeps a copy of the account's own data (tasks, notes, sessions, lists)
+and a queue of changes made without a connection in the app's private storage (IndexedDB). It
+never leaves the phone except to be sent to our server, is deleted at sign-out and is not part of
+phone backups (`allowBackup="false"`). This adds no new data types to the table above, and nothing
+is shared. The app also reads text another app shares into it ("Share to Quidey", only text the
+person sends on purpose) and reacts to links to app.quidey.com (App Links).
 
 Data is not used for advertising. Analytics (Google Analytics for Firebase, Google as processor)
 only after the person agrees in the app (question at the first start, Settings → App →

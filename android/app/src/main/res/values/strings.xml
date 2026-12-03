@@ -4,4 +4,10 @@
     <string name="title_activity_main">Quidey</string>
     <string name="package_name">com.quidey.app</string>
     <string name="custom_url_scheme">com.quidey.app</string>
+    <string name="shortcut_new_task_short">Neue Aufgabe</string>
+    <string name="shortcut_new_task_long">Neue Aufgabe anlegen</string>
+    <string name="shortcut_focus_short">Fokus</string>
+    <string name="shortcut_focus_long">Fokusraum öffnen</string>
+    <string name="shortcut_calendar_short">Kalender</string>
+    <string name="shortcut_calendar_long">Kalender öffnen</string>
 </resources>

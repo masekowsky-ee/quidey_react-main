@@ -5,33 +5,30 @@ with live. German-first (de default, en available), currently a **closed beta** 
 with `is_pro` or `is_tester` (admins always) get into the app. The app runs on **app.quidey.com**;
 the public landing page on **quidey.com** is a separate static site (repo `quidey_landing`).
 
-Four repositories, side by side on this machine in `C:\Users\eesge\Quidey\`:
+Three repositories, side by side on this machine in `/Users/eesge/code/quidey/`:
 
 | Repo | Path | GitHub |
 |---|---|---|
-| **Android app (this one)** | `C:\Users\eesge\Quidey\quidey_android` | not on GitHub yet |
-| Frontend (web app) | `C:\Users\eesge\Quidey\quidey_react-main` | masekowsky-ee/quidey_react-main |
-| Backend | `C:\Users\eesge\Quidey\quidey_react-backend` | masekowsky-ee/quidey_react-backend |
-| Landing page (Astro, static) | `C:\Users\eesge\Quidey\quidey_landing` | not on GitHub yet |
+| **Frontend: web app and Android app (this one)** | `/Users/eesge/code/quidey/quidey_react-main` | masekowsky-ee/quidey_react-main |
+| Backend | `/Users/eesge/code/quidey/quidey_react-backend` | masekowsky-ee/quidey_react-backend |
+| Landing page (Astro, static) | `/Users/eesge/code/quidey/quidey_landing` | not on GitHub yet |
 
-Everything for the app is written in the web repo first; this repo takes it over with
-`git pull web <branch>` and only adds what is truly Android (`android/`, Capacitor config, build
-scripts, signing, store listing).
+`quidey_android` is retired: its `android/` shell lives in this repo now, and nothing is pulled between repos any more.
 
 `README.md` is still the untouched Vite template; this file is the real description.
 
-## This repo: the Android app (Capacitor 8)
+## This repo: web app and Android app (Capacitor 8)
 
-A clone of the web app (git remote `web` = `../quidey_react-main`; take its changes over with
-`git pull web <branch>`) plus a Capacitor shell; everything below about the web app holds here
-too. **App code (`src/`) is never changed here first**: write it in the web repo, then pull.
+One repo, one `src/`. The web app is built by Vite; the Android app is the same build in a Capacitor
+shell in `android/` (plugins, manifest, signing, Play config). A change to `src/` reaches phones only
+through a new Play build.
 Build, signing and store steps: `README-android.md`, `STORE.md`. In short:
 
 - `npm run apk | apk:release | bundle | build:android` → `scripts/apk.mjs`: `vite build --mode
   android` (`.env.android`: API URL, `VITE_GOOGLE_CLIENT_ID`; `VITE_NATIVE_PUSH=on` only when
   `android/app/google-services.json` exists) → `cap sync android` → Gradle (JDK 21+, else
   Android Studio's `jbr`). Release builds are signed with `android/keystore.properties`
-  (git-ignored) → the upload key in `C:\Users\eesge\Quidey\quidey-android-keys\` (with
+  (git-ignored) → the upload key in `quidey-android-keys/` (outside the repos) (with
   `fingerprints.txt`: SHA-1/256 of the upload and debug keys for the Google OAuth Android client).
 - `capacitor.config.json`: app id `com.quidey.app`, `server.hostname: app.quidey.com` (the WebView's
   origin is the web app's, so the API's CORS and the password autofill work unchanged),
@@ -50,7 +47,7 @@ Build, signing and store steps: `README-android.md`, `STORE.md`. In short:
   services to set up (Firebase, OAuth clients, subscription `quidey_pro` with base plans
   `monthly`/`yearly`, Play service account + RTDN, Stripe); `store/` the icon and the feature
   graphic (`node scripts/store-graphic.mjs`).
-- Not yet: Android App Links for app.quidey.com.
+- Android App Links for app.quidey.com: intent filters in `AndroidManifest.xml`, `public/.well-known/assetlinks.json`.
 
 ## Frontend stack
 
@@ -326,7 +323,7 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   typing too), Pomodoro lengths as numbers within `POMODORO_LIMITS` (preferences.js). While a session is on
   (started, or paused mid-way) a lasting notification shows it (`features/session/focusNotification.js`,
   `useFocusNotification` in App, written anew only when what it shows changes): in the Android app the plugin
-  `QuideyFocusNotification` (`FocusNotificationPlugin.java` in quidey_android: ongoing, silent channel "focus",
+  `QuideyFocusNotification` (`FocusNotificationPlugin.java`: ongoing, silent channel "focus",
   Android's chronometer counting to the end / up from the start, gone by itself at the end); in the browser a
   service-worker notification (tag `quidey-focus`, "Endet um …" / "Läuft seit …", a tap opens /focus), only where
   notifications are already allowed. In the browser the running timer also stands in the tab's title ("▶ 24:13 ·
@@ -347,7 +344,7 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   `data-calm` on the shell and AppShell.module.css fades out the header, tab bar and add button (`data-part` header /
   tabbar / add-fab); the Fokusraum shows "Zurück zur App" instead. **Leaving during focus** (`features/focus/away.js`,
   `useFocusAway.js`, mounted in App): only where a screen turned off can be told from another app: the Android app
-  (plugin `QuideyAway`, `AwayPlugin.java` in quidey_android: away time counts only with the screen on and unlocked;
+  (plugin `QuideyAway`, `AwayPlugin.java`: away time counts only with the screen on and unlocked;
   event `away` { awakeMs, totalMs, focusing } on resume; `arm`/`disarm` for one nudge on channel `focus_nudge`) and a
   computer's browser (fine pointer: a worker beats twice a second while the tab is hidden, gaps > 3 s = asleep, not
   counted). A phone's browser and the installed web app count nothing (`awayPlatform()` null). Back after ≥ 10 s away
@@ -439,7 +436,7 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   Times are worked out on the device (`occurrences`, `nextOccurrence`, `dueOccurrence`). The server pushes them
   (kind `plan`, `utils/focus.js` `pushReminders`) except to devices with `push_subscriptions.alarms`. While the web
   app is open a due one covers the page (`ReminderAlert`). **Android app**: rung natively like an alarm clock
-  (`features/native/alarms.js` → plugin `QuideyAlarms` in quidey_android: `AlarmsPlugin`, `Alarms`
+  (`features/native/alarms.js` → plugin `QuideyAlarms`: `AlarmsPlugin`, `Alarms`
   (`setAlarmClock`, next 14 days, ≤ 100), `AlarmReceiver` (channel `alarm`, insistent alarm sound, full-screen
   intent, quiet after 5 min), `AlarmActivity` (native, over the lock screen), `BootReceiver`, `AlarmStore`); taps
   there are kept on the device until sent (`pendingActions` / `clearActions`), sign-out / account switch
@@ -807,14 +804,14 @@ the theme before React loads.
   birth date, consents) → `POST /api/auth/google/register` (no password: `has_password=false`;
   setting the first password needs no current one, deleting confirms with the username).
   `VITE_GOOGLE_CLIENT_ID` (frontend) = `GOOGLE_CLIENT_IDS` (backend), the "Web application" client.
-- **Android app** (Capacitor 8, repo `quidey_android`): the same build in a WebView served as
+- **Android app** (Capacitor 8): the same build in a WebView served as
   `https://app.quidey.com` (server.hostname: CORS and autofill as on the web). Native-only code:
   `features/native/native.js` (`isNativeApp()`, back button, system bars, resume) and
   `features/native/nativePush.js` (FCM: the token goes to the server as endpoint `fcm:<token>`,
   one notification channel per kind, built only with `VITE_NATIVE_PUSH=on`, i.e. when
   `android/app/google-services.json` exists; a push that comes while the app is open is not shown by
   Android, like the web hides them in a focused tab, except the test: `onNativePushInApp` shows it
-  through the app's plugin `QuideyNotice`, `NoticePlugin.java` in quidey_android). Shared files only branch on `isNativeApp()`: no
+  through the app's plugin `QuideyNotice`, `NoticePlugin.java`). Shared files only branch on `isNativeApp()`: no
   service worker, install row "installed", push via FCM (`push.js` "app" branches), Pro via Play.
   Backend `utils/fcm.js` (FCM HTTP v1, `FIREBASE_SERVICE_ACCOUNT_FILE`); `push_subscriptions` rows
   with `fcm:` endpoints have no keys (migration 034). Besides Google Play, the APK can be downloaded
@@ -940,7 +937,7 @@ false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `feature
   `startDictation`, `speechLang`), `components/voice/MicButton.jsx` (hidden where unsupported, e.g. Firefox) beside the
   new-entry name (what is said becomes the line, read like typing) and `DictateButton.jsx` in the notes editor's tools
   (continuous, each finished sentence inserted once at the cursor via the editor's `insertText`). Browser: Web Speech
-  API; Android app: plugin `QuideyVoice` (`VoicePlugin.java` in quidey_android: SpeechRecognizer, RECORD_AUDIO asked on
+  API; Android app: plugin `QuideyVoice` (`VoicePlugin.java`: SpeechRecognizer, RECORD_AUDIO asked on
   first start, events partial / final / error / end; `permission` / `requestPermission` / `openSettings`). A blocked
   microphone's warning has "Erlauben": in the app Android's page for Quidey, in the browser Settings → App → Mikrofon
   (`voice/MicrophoneSettings.jsx`: the state via `navigator.permissions`, how to allow it per browser when blocked,
@@ -1030,7 +1027,7 @@ custom domain `app.quidey.com`. The app stays out of search results: `index.html
 engines get the landing page, which owns `robots.txt` + `sitemap.xml` on quidey.com. The landing page (`quidey_landing`) is its own worker `quidey-landing` on `quidey.com`; it
 forwards the old app URLs that used to live there. There is no deploy script in package.json; deploy is
 `npm run build` then wrangler (`npx wrangler deploy`). For the Android download, run `npm run apk:web`
-in `quidey_android` before the build (only when the app changed: the file stays in `public/download/`).
+before the build (only when the app changed: the file stays in `public/download/`).
 - The production API address comes from `.env.production.local` (`VITE_API_URL=https://…`,
   git-ignored, ends up public in the bundle — never a secret).
 - `security-headers.js` is a Vite plugin that writes `dist/_headers` at build time: strict CSP

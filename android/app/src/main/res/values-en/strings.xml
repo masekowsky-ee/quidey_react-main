@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_new_task_short">New task</string>
+    <string name="shortcut_new_task_long">Add a new task</string>
+    <string name="shortcut_focus_short">Focus</string>
+    <string name="shortcut_focus_long">Open the focus room</string>
+    <string name="shortcut_calendar_short">Calendar</string>
+    <string name="shortcut_calendar_long">Open the calendar</string>
+</resources>
