@@ -6,8 +6,8 @@
 //   node scripts/apk.mjs sync      only the web build + cap sync, for Android Studio (npm run build:android)
 //   node scripts/apk.mjs web       release APK, then put it into the web app's public/download/ (npm run apk:web):
 //                                  quidey.apk + quidey-android.json { version, versionCode, size, sha256 }, which
-//                                  Settings → App offers on Android phones after the next web deploy. The web repo
-//                                  is ../quidey_react-main (or WEB_REPO); the folder is git-ignored there.
+//                                  Settings → App offers on Android phones after the next web deploy. The folder is
+//                                  git-ignored.
 // Push notifications are built in only when android/app/google-services.json (the Firebase
 // config) is there: without it, registering with Firebase would crash the app.
 // The Android Gradle plugin needs JDK 21+: JAVA_HOME is used when it is new enough, else the JDK
@@ -84,9 +84,9 @@ const apk = join(outputs.release, 'app-release.apk');
 const gradle = readFileSync(join(androidDir, 'app', 'build.gradle'), 'utf8');
 const version = /versionName\s+"([^"]+)"/.exec(gradle)?.[1];
 const versionCode = Number(/versionCode\s+(\d+)/.exec(gradle)?.[1]);
-const webRepo = resolve(process.env.WEB_REPO ?? join(root, '..', 'quidey_react-main'));
-if (!existsSync(apk) || !version || !existsSync(join(webRepo, 'package.json'))) {
-    console.error(`Can't publish: ${!existsSync(apk) ? 'no APK built' : !version ? 'no versionName in app/build.gradle' : `no web repo at ${webRepo}`}`);
+const webRepo = root;
+if (!existsSync(apk) || !version) {
+    console.error(`Can't publish: ${!existsSync(apk) ? 'no APK built' : 'no versionName in app/build.gradle'}`);
     process.exit(1);
 }
 const file = readFileSync(apk);
@@ -96,4 +96,4 @@ copyFileSync(apk, join(target, 'quidey.apk'));
 const info = { version, versionCode, size: file.length, sha256: createHash('sha256').update(file).digest('hex') };
 writeFileSync(join(target, 'quidey-android.json'), `${JSON.stringify(info, null, 2)}\n`);
 console.log(`\nDone: Quidey ${version} (${(file.length / 1024 / 1024).toFixed(1)} MB) in ${target}`);
-console.log('It goes online with the next web deploy (npm run build, then npx wrangler deploy, in the web repo).');
+console.log('It goes online with the next web deploy (npm run build, then npx wrangler deploy).');

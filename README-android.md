@@ -1,10 +1,8 @@
 # Quidey for Android (Capacitor)
 
-This repo is a clone of `quidey_react-main` (the web app) plus a Capacitor shell that packs the
-same React app into an Android app. **All app code is written in the web repo first** and comes
-here with `git pull web <branch>`; this repo only adds what is truly Android: `android/`,
-`capacitor.config.json`, `.env.android`, the build scripts, signing and the store listing
-(`STORE.md`, `store/`).
+This repo (`quidey_react-main`) is the web app and the Android app: the same React app, packed into
+an Android app by a Capacitor shell. The Android parts are `android/`, `capacitor.config.json`,
+`.env.android`, the build scripts, signing and the store listing (`STORE.md`, `store/`).
 
 ## Build
 
@@ -16,7 +14,7 @@ npm ci
 npm run apk           # debug APK  → android/app/build/outputs/apk/debug/app-debug.apk
 npm run bundle        # release AAB for Google Play → android/app/build/outputs/bundle/release/app-release.aab
 npm run apk:release   # signed release APK (to install directly)
-npm run apk:web       # signed release APK into ../quidey_react-main/public/download/ (the download in Settings → App)
+npm run apk:web       # signed release APK into public/download/ (the download in Settings → App)
 npm run build:android # only web build + cap sync (then build in Android Studio: npm run android:open)
 ```
 
@@ -27,7 +25,7 @@ and `cap sync android` first.
   there (`VITE_NATIVE_PUSH=on`); without it the app says notifications aren't available.
 - **Sign in with Google** needs `VITE_GOOGLE_CLIENT_ID` in `.env.android` (the web client id).
 - **Signing**: `android/keystore.properties` (git-ignored) points to the upload key in
-  `C:\Users\eesge\Quidey\quidey-android-keys\` (keystore, password, fingerprints). Back that
+  a `quidey-android-keys/` folder next to the repos (outside git) (keystore, password, fingerprints). Back that
   folder up somewhere safe; every update must be signed with the same upload key (with Play App
   Signing, Google can reset a lost upload key).
 - Before a release raise `versionCode` / `versionName` in `android/app/build.gradle`.
@@ -38,30 +36,19 @@ Install a build: `adb install -r <apk>` or copy the APK to the phone.
 
 Until the app is in Google Play (and besides it), Android phones can download it in the web app:
 Settings → App → "Android-App". `npm run apk:web` builds the signed release APK and copies it with
-its details (`quidey-android.json`: version, size, SHA-256) into the web repo's `public/download/`
-(git-ignored there; `WEB_REPO=…` for another path). It goes online with the next web deploy
-(`npm run build`, `npx wrangler deploy` in `quidey_react-main`). Raise `versionCode` / `versionName`
+its details (`quidey-android.json`: version, size, SHA-256) into `public/download/`
+(git-ignored). It goes online with the next web deploy
+(`npm run build`, `npx wrangler deploy`). Raise `versionCode` / `versionName`
 in `android/app/build.gradle` for every new APK, or Android won't install it over the old one.
 Note: Google Play re-signs with its own app signing key, so an APK from the website and the Play
 Store version can't update each other; switching means uninstalling once.
-
-## Taking over changes of the web app
-
-```sh
-git pull web refactor           # or whichever branch of quidey_react-main
-npm install
-npm run apk
-```
-
-`src/` here is always the web repo's; conflicts can only come up in `package.json`,
-`package-lock.json` (run `npm install`) and `CLAUDE.md`.
 
 ## Releasing an update
 
 The web layer is bundled in the app, so **every change of the web app reaches phones only through a
 new build in Google Play** (the web version at app.quidey.com updates by itself). Steps:
 
-1. `git pull web <branch>`, `npm install`, `npm test`.
+1. `npm install`, `npm test`.
 2. Raise `versionCode` (by 1) and `versionName` in `android/app/build.gradle`.
 3. `npm run bundle` and upload the `.aab` in Play Console → Testing (internal first), then
    Production with a **staged rollout** (e.g. 10 % → 50 % → 100 %).
@@ -91,7 +78,7 @@ page instead.
 | `STORE.md`, `store/` | everything for the Play Console: services setup, listing texts, data safety, content rating |
 
 The JavaScript side of those plugins and the Android branches (`features/native/`,
-`features/pro/pro.js`, `features/auth/google.js`, `features/pwa/push.js`) live in the web repo
+`features/pro/pro.js`, `features/auth/google.js`, `features/pwa/push.js`) live in `src/`
 and do nothing in a browser.
 
 ## Services to set up (once)
