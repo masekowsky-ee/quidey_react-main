@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-    fetchGoal, fetchSubjects, deleteGoal, updateGoal, updatePart, addPart, deletePart, reorderParts, studyNow, unpinSession, updateSession,
+    fetchGoal, fetchSubjects, deleteGoal, updateGoal, updatePart, addPart, deletePart, reorderParts, startStudyFocus, unpinSession, updateSession,
     selectGoal, selectSubjects, selectStudyStatus,
 } from '../../features/study/study';
 import { formatDuration, partCredits, remainingMinutes, useLiveSeconds } from '../../features/study/liveCredit';
-import { setFocusTask, startFocus } from '../../features/session/sessionAction';
-import { clearCardNote } from '../../features/home/cardNote';
 import { showToast } from '../../features/toast/toast';
 import { fill, formatDate } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -219,10 +217,7 @@ export default function GoalView({ goalId }) {
     const studyNowOn = async (part) => {
         setBusy(true);
         try {
-            const { task } = await dispatch(studyNow(part.id));
-            clearCardNote();
-            dispatch(setFocusTask(task));
-            dispatch(startFocus());
+            await dispatch(startStudyFocus(part.id));
         } catch (err) {
             dispatch(showToast(errorText(err), 'error'));
         } finally {

@@ -8,6 +8,8 @@ import { track } from '../usage/usage';
 import { refreshTasks } from '../tasks/taskAction';
 import { quietly } from '../api/quietly';
 import { refreshAiQuota } from '../ai/ai';
+import { setFocusTask, startFocus } from '../session/sessionAction';
+import { clearCardNote } from '../home/cardNote';
 
 const SET_SUBJECTS = 'STUDY_SET_SUBJECTS';
 const SUBJECT_SAVED = 'STUDY_SUBJECT_SAVED';
@@ -293,6 +295,14 @@ export const studyNow = (partId) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/parts/${partId}/now`, send('POST'));
     await reloadTasks(dispatch);
     return result;
+};
+
+// "Jetzt lernen" and into the focus room: Home's next-step card and the goal page both start it
+export const startStudyFocus = (partId) => async (dispatch) => {
+    const { task } = await dispatch(studyNow(partId));
+    clearCardNote();
+    dispatch(setFocusTask(task));
+    dispatch(startFocus());
 };
 
 // A planned session moved or made shorter by hand: { date?, time?, minutes? }. The server pins it

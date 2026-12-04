@@ -19,6 +19,7 @@ import { pinCardNote, clearCardNote } from '../features/home/cardNote.js'
 import DayPlan from './home/DayPlan.jsx'
 import TitleRow from './home/TitleRow.jsx'
 import FocusSheet from './home/FocusSheet.jsx'
+import NextStep from './home/NextStep.jsx'
 import ReplanCard from './study/ReplanCard.jsx'
 import { DESKTOP_QUERY, useMediaQuery } from '../features/layout/breakpoints.js'
 import { isEvent } from '../features/tasks/kinds.js'
@@ -177,6 +178,7 @@ export default function Home(){
     if (uiVariant === DEFAULT_UI_VARIANT) return (
         <div className={styles.page} data-part="home">
             <TitleRow tasks={listedTasks} focusTask={activeTask} sentence />
+            <NextStep />
             <ReplanCard />
             <TaskInvites />
             {groupForm}
