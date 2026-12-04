@@ -89,7 +89,9 @@ function SyllabusForm({ dismiss, titleId, closeRef }) {
             const mine = await dispatch(fetchSubjects());
             for (const subject of chosen) {
                 const topics = topicLines(subject.topics);
-                let id = findSubject(mine, subject.name)?.id;
+                const same = findSubject(mine, subject.name);
+                if (same?.archived) await dispatch(saveSubject(same.id, { archived: false }));
+                let id = same?.id;
                 // once the free plan is full, only subjects I already have can take topics
                 if (id == null && noRoom.length === 0) {
                     try {

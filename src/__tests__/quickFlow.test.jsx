@@ -170,6 +170,21 @@ describe('the new-task form takes over what the name says', () => {
         expect(JSON.parse(localStorage.getItem('syllabusTopics'))).toEqual({ 8: ['Zellen'] })
     })
 
+    it('an exam of an archived subject brings the subject back first', async () => {
+        open()
+        apiFetch.mockImplementation(async (url) => {
+            if (url === '/api/tester/study/subjects/7') return { id: 7, name: 'Mathe', archived: false }
+            if (url === '/api/tester/study/subjects') return [{ id: 7, name: 'Mathe', archived: true }]
+            if (url === '/api/tester/study/goals') return { id: 3, subjectId: 7, kind: 'exam', name: 'Mathe Klausur' }
+            return []
+        })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mathe Klausur 12.2' } })
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create' })) })
+        const patch = apiFetch.mock.calls.find(([url, o]) => url === '/api/tester/study/subjects/7' && o?.method === 'PATCH')
+        expect(JSON.parse(patch[1].body)).toEqual({ archived: false })
+        expect(bodyOf('/api/tester/study/goals')).toMatchObject({ subjectId: 7 })
+    })
+
     it('an exam of a subject I don\'t have makes the subject first', async () => {
         open()
         apiFetch.mockImplementation(async (url, options) => {

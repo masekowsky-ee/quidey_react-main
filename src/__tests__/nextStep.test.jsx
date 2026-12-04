@@ -41,6 +41,13 @@ describe('nextStudyTask', () => {
         expect(nextStudyTask([session(1, '2020-01-01')], '2099-01-15').id).toBe(1)
         expect(nextStudyTask([plain], '2099-01-15')).toBeNull()
     })
+
+    it('skips sessions of an ended or inactive goal', () => {
+        const ended = session(1, '2020-01-01', { study: { ...study, goalDue: '2020-02-01' } })
+        const inactive = session(2, '2099-02-01', { study: { ...study, goalActive: false } })
+        expect(nextStudyTask([ended, inactive], '2099-01-15')).toBeNull()
+        expect(nextStudyTask([ended, inactive, session(3, '2099-03-01')], '2099-01-15').id).toBe(3)
+    })
 })
 
 describe('NextStep', () => {

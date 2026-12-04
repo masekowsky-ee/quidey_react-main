@@ -123,6 +123,8 @@ export const findSubject = (subjects, name) => subjects.find(s => s.name.toLower
 // The subject of this name, else a new one: its id. Rejects like saveSubject (LIMIT_REACHED when the free plan is full).
 export const subjectByName = (name) => async (dispatch) => {
     const same = findSubject(await dispatch(fetchSubjects()), name);
+    // a new exam in an archived subject would be hidden and never planned
+    if (same?.archived) await dispatch(saveSubject(same.id, { archived: false }));
     return same ? same.id : (await dispatch(saveSubject(null, { name: subjectName(name) }))).id;
 };
 
