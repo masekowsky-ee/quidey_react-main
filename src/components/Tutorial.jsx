@@ -141,7 +141,7 @@ export default function Tutorial() {
     const finish = () => {
         celebrate();
         // a visitor: the tour ends at the sign-up window. dismiss(then) replaces onClose, so close here
-        dismiss(guest ? () => { close({ restoreFocus: false }); openAuth('signup'); } : undefined);
+        dismiss(guest ? () => { close({ restoreFocus: false, nextSteps: false }); openAuth('signup'); } : undefined);
     };
 
     const act = (go) => {

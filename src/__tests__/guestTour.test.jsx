@@ -62,6 +62,17 @@ describe('the guest tour', () => {
         expect(screen.getByRole('tab', { name: 'Registrieren' })).toHaveAttribute('aria-selected', 'true')
     })
 
+    it('the exam and next-step cards show their own scenes', async () => {
+        await renderApp('/')
+        await click(within(invite()).getByRole('button', { name: 'Kurz erklärt' }))
+        await click(screen.getByRole('button', { name: 'Weiter' }))
+        await click(screen.getByRole('button', { name: 'Weiter' }))
+        expect(document.querySelector('[data-scene="exam"]')).toHaveTextContent('✨ Mit KI planen')
+        expect(document.querySelector('[data-scene="exam"]')).toHaveTextContent('Verteilungen')
+        await click(screen.getByRole('button', { name: 'Weiter' }))
+        expect(document.querySelector('[data-scene="next"]')).toHaveTextContent('Fokus starten')
+    })
+
     it('"Nicht jetzt" puts the card away for good, and so does opening the tour', async () => {
         await renderApp('/')
         await click(within(invite()).getByRole('button', { name: 'Nicht jetzt' }))

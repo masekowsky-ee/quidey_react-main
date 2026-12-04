@@ -130,6 +130,9 @@ export default {
     // the made-up examples in the previews
     tutDemo_subject: 'Statistik',
     tutDemo_exam: 'Klausur · 12. Feb.',
+    tutDemo_topics: ['Verteilungen', 'Tests', 'Regression'],
+    tutDemo_days: ['Mo · 45 Min.', 'Mi · 45 Min.', 'Fr · 60 Min.'],
+    tutDemo_len: '45 Min.',
     tutDemo_task: 'Kapitel 3 zusammenfassen',
     tutDemo_taskMeta: 'Heute · Hoch',
     tutDemo_event: 'Vorlesung Statistik',

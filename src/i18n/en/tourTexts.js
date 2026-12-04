@@ -126,6 +126,9 @@ export default {
 
     tutDemo_subject: 'Statistics',
     tutDemo_exam: 'Exam · 12 Feb',
+    tutDemo_topics: ['Distributions', 'Tests', 'Regression'],
+    tutDemo_days: ['Mon · 45 min', 'Wed · 45 min', 'Fri · 60 min'],
+    tutDemo_len: '45 min',
     tutDemo_task: 'Summarise chapter 3',
     tutDemo_taskMeta: 'Today · High',
     tutDemo_event: 'Statistics lecture',
