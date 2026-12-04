@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { openAuth } from '../../features/auth/gate';
 import { startStudyFocus } from '../../features/study/study';
 import { selectTasksLoaded } from '../../features/tasks/taskAction';
 import { nextStudyTask } from '../../features/study/nextStep';
@@ -18,6 +19,7 @@ export default function NextStep() {
     const dispatch = useDispatch();
     const errorText = useStudyError();
     const tasks = useSelector(state => state.task.tasks);
+    const guest = useSelector(state => !state.auth.token);
     const loaded = useSelector(selectTasksLoaded);
     const [busy, setBusy] = useState(false);
     const task = useMemo(() => nextStudyTask(tasks), [tasks]);
@@ -26,7 +28,10 @@ export default function NextStep() {
     if (!task) return (
         <section className={`${styles.card} ${styles.empty}`} aria-label={t('homeNextStep')} data-part="home-next-step" data-tip="home-next-step">
             <p className={styles.text}>{t('homeNextStepEmpty')}</p>
-            <Link to="/study?new=goal" className={styles.link}>{t('homeNextStepPlan')}</Link>
+            {/* /study is locked for a visitor: ask for an account instead */}
+            {guest
+                ? <button type="button" className={styles.link} onClick={() => openAuth('signup')}>{t('homeNextStepPlan')}</button>
+                : <Link to="/study?new=goal" className={styles.link}>{t('homeNextStepPlan')}</Link>}
         </section>
     );
 

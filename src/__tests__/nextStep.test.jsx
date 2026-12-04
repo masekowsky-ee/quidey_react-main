@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
@@ -55,6 +55,17 @@ describe('NextStep', () => {
     it('without a planned step it invites to plan an exam', () => {
         open([plain])
         expect(screen.getByRole('link', { name: 'Klausur planen' })).toHaveAttribute('href', '/study?new=goal')
+    })
+
+    it('for a visitor the invitation opens account creation instead of the locked page', () => {
+        const store = open([plain])
+        act(() => { store.dispatch({ type: 'LOGOUT' }) })
+        const asked = vi.fn()
+        window.addEventListener('quidey:open-auth', asked)
+        expect(screen.queryByRole('link', { name: 'Klausur planen' })).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Klausur planen' }))
+        window.removeEventListener('quidey:open-auth', asked)
+        expect(asked.mock.calls[0][0].detail.mode).toBe('signup')
     })
 
     it('Start focus asks the server for the part, then puts the task in focus and starts the timer', async () => {

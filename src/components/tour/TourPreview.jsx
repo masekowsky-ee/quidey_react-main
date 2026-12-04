@@ -69,6 +69,22 @@ function Plan() {
     );
 }
 
+// the study planner: a subject with its exam
+function Study() {
+    const { t } = useTranslation();
+    return (
+        <div className={styles.rows}>
+            <div className={styles.row} data-task-color="violet">
+                <span className={styles.eventMark}><Icon name="calendar" size={14} /></span>
+                <span className={styles.rowText}>
+                    <strong>{t('tutDemo_subject')}</strong>
+                    <small>{t('tutDemo_exam')}</small>
+                </span>
+            </div>
+        </div>
+    );
+}
+
 const SESSION = 25 * 60;
 const RING = 2 * Math.PI * 42;
 function Focus() {
@@ -213,7 +229,7 @@ function Ready({ nav }) {
     );
 }
 
-const SCENES = { welcome: Welcome, join: Welcome, plan: Plan, focus: Focus, calendar: Calendar, grow: Grow, together: Together, stats: Stats, yours: Yours, ready: Ready };
+const SCENES = { welcome: Welcome, join: Welcome, plan: Plan, study: Study, exam: Calendar, next: Plan, friends: Together, focus: Focus, calendar: Calendar, grow: Grow, together: Together, stats: Stats, yours: Yours, ready: Ready };
 
 export default function TourPreview({ id, nav }) {
     const Scene = SCENES[id];
