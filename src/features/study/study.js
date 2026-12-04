@@ -10,6 +10,7 @@ import { quietly } from '../api/quietly';
 import { refreshAiQuota } from '../ai/ai';
 import { setFocusTask, startFocus } from '../session/sessionAction';
 import { clearCardNote } from '../home/cardNote';
+import { forgetSyllabusTopics } from './goalDraft';
 
 const SET_SUBJECTS = 'STUDY_SET_SUBJECTS';
 const SUBJECT_SAVED = 'STUDY_SUBJECT_SAVED';
@@ -130,6 +131,8 @@ export const subjectByName = (name) => async (dispatch) => {
 export const createExamEntry = ({ subject, name, due }) => async (dispatch) => {
     const subjectId = await dispatch(subjectByName(subject));
     const goal = await dispatch(createGoal({ subjectId, kind: 'exam', name, due, planMode: 'none', parts: [] }));
+    // the exam a scanned syllabus waited for is there now (as in GoalSheet)
+    forgetSyllabusTopics(subjectId);
     await reloadTasks(dispatch);
     return goal;
 };

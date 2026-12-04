@@ -24,7 +24,7 @@ import { defaultReminders, reminderLabel } from '../features/tasks/reminders';
 import { addSharedTask, selectSharedGroups, togetherErrorText } from '../features/together/togetherAction';
 import { shownSubGroup } from '../features/tasks/subGroups';
 import { addToShownCollection } from '../features/collections/collections';
-import { createExamEntry } from '../features/study/study';
+import { createExamEntry, selectSubjects } from '../features/study/study';
 import { useStudyError } from './study/studyUi';
 
 import Icon from './icons';
@@ -88,7 +88,8 @@ export default function TaskForm(props){
     // a day, time or priority written into the name ("morgen 14 Uhr !hoch") is taken over on
     // saving, for the fields still empty; "Ignore" keeps the name as it was typed
     const [ignoreQuick, setIgnoreQuick] = useState(false);
-    const parsed = useMemo(() => parseQuickEntry(name, undefined, { eventTypes: types }), [name, types]);
+    const subjects = useSelector(selectSubjects);
+    const parsed = useMemo(() => parseQuickEntry(name, undefined, { eventTypes: types, subjects }), [name, types, subjects]);
     const nameMakesEvent = !ignoreQuick && !kindByHand && kind === 'task' && parsed.kind === 'event' && destination.events;
     const effectiveKind = nameMakesEvent ? 'event' : kind;
     const event = effectiveKind === 'event';

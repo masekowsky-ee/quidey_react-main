@@ -159,12 +159,14 @@ const EXAM_DAY = `(?:(\\d{1,2})\\.(\\d{1,2})(?:\\.(\\d{4}|\\d{2})?)?|(\\d{1,2})\
 const EXAM_LINE = new RegExp(
     `^\\s*(${SUBJECT}\\s+${EXAM_WORD}|${EXAM_WORD}\\s+${SUBJECT})\\s+((?:am\\s+|on\\s+)?${EXAM_DAY})\\s*$`, 'iu');
 
-// → { name, subject, due, dayText } or null
-function readExam(text, now) {
+// → { name, subject, due, dayText } or null. After the exam word ("Klausur Mathe 12.2") a verb fits as well
+// ("Klausur schreiben"), so there the subject must be one of mine (subjects: [{ name }]).
+function readExam(text, now, subjects) {
     const m = (text ?? '').match(EXAM_LINE);
     if (!m) return null;
     const subject = m[2] ?? m[3];
     if (NOT_SUBJECT.test(subject)) return null;
+    if (m[3] && !subjects.some(s => s.name.toLowerCase() === subject.toLowerCase())) return null;
     const [, , , , dayText, d1, m1, y1, d2, mon2, y2, mon3, d3, y3] = m;
     const monthOf = (name) => MONTHS.findIndex(names => names.includes(name.toLowerCase())) + 1;
     const day = Number(d1 ?? d2 ?? d3);
@@ -183,11 +185,11 @@ const tidy = (text) => text.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$
     .replace(/^[\s,;:.–-]+/, '').replace(/[\s,;:–-]+$/, '').replace(/(\p{L})\.$/u, '$1').trim();
 
 // parseQuickEntry(text, now, { eventTypes }) → { name, kind, due, time, end, durationMinutes, prio,
-// color, eventTypeId, reminders, found, exam? }; kind 'event' with a time range or a type, 'reminder' for
+// color, eventTypeId, reminders, found, exam? } (subjects: my study subjects, for exams); kind 'event' with a time range or a type, 'reminder' for
 // "Erinnere mich …", 'exam' (with exam: { subject }) for a line that is only an exam and its day, else
 // 'task'. found: [{ kind, text }] with the words that were read.
-export function parseQuickEntry(text, now = new Date(), { eventTypes = [] } = {}) {
-    const exam = readExam(text, now);
+export function parseQuickEntry(text, now = new Date(), { eventTypes = [], subjects = [] } = {}) {
+    const exam = readExam(text, now, subjects);
     if (exam) {
         return {
             name: exam.name, kind: 'exam', exam: { subject: exam.subject }, due: exam.due, time: null, end: null, durationMinutes: null,

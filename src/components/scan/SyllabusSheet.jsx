@@ -49,7 +49,14 @@ function SyllabusForm({ dismiss, titleId, closeRef }) {
     const [result, setResult] = useState(null);
 
     const change = (i, changes) => setFound(prev => prev.map((subject, j) => (j === i ? { ...subject, ...changes } : subject)));
-    const chosen = found.filter(subject => subject.keep && subjectName(subject.name) && topicLines(subject.topics).length > 0);
+    // two found subjects of the same name (any case) would be made twice: the second one's topics join the first's
+    const chosen = Object.values(found
+        .filter(subject => subject.keep && subjectName(subject.name) && topicLines(subject.topics).length > 0)
+        .reduce((byName, subject) => {
+            const key = subjectName(subject.name).toLowerCase();
+            byName[key] = byName[key] ? { ...byName[key], topics: `${byName[key].topics}\n${subject.topics}` } : subject;
+            return byName;
+        }, {}));
 
     async function read() {
         setError(null);

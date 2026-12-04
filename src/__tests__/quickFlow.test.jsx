@@ -157,6 +157,19 @@ describe('the new-task form takes over what the name says', () => {
         expect(setCreateTask).toHaveBeenCalledWith(false)
     })
 
+    it('a quick-entry exam takes the place of the syllabus topics its subject waited with', async () => {
+        localStorage.setItem('syllabusTopics', JSON.stringify({ 7: ['Integrale'], 8: ['Zellen'] }))
+        open()
+        apiFetch.mockImplementation(async (url, options) => {
+            if (url === '/api/tester/study/subjects' && !options?.method) return [{ id: 7, name: 'Mathe' }]
+            if (url === '/api/tester/study/goals') return { id: 3, subjectId: 7, kind: 'exam', name: 'Mathe Klausur' }
+            return []
+        })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mathe Klausur 12.2' } })
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create' })) })
+        expect(JSON.parse(localStorage.getItem('syllabusTopics'))).toEqual({ 8: ['Zellen'] })
+    })
+
     it('an exam of a subject I don\'t have makes the subject first', async () => {
         open()
         apiFetch.mockImplementation(async (url, options) => {

@@ -39,7 +39,8 @@ describe('scanning a syllabus', () => {
             const body = options.body ? JSON.parse(options.body) : null
             if (url === '/api/ai/quota') return { available: false, examPlan: { available: true, used: 0, max: 3, period: 'month' } }
             if (url === '/api/ai/scan') return { result: { subjects: [
-                { name: 'Mathe', topics: ['Integrale', 'Reihen'] }, { name: 'Bio', topics: ['Zellatmung'] }, { name: 'Chemie', topics: ['Säuren'] },
+                { name: 'Mathe', topics: ['Integrale', 'Reihen'] }, { name: 'Bio', topics: ['Zellatmung'] }, { name: 'BIO', topics: ['Genetik'] },
+                { name: 'Chemie', topics: ['Säuren'] },
             ] } }
             if (url === '/api/tester/study/subjects' && !options.method) return [{ id: 1, name: 'mathe' }]
             if (url === '/api/tester/study/subjects') {
@@ -68,7 +69,8 @@ describe('scanning a syllabus', () => {
         expect(posts('/api/tester/study/subjects')).toEqual([{ name: 'Bio' }, { name: 'Chemie' }])
         expect(screen.getByRole('alert')).toHaveTextContent('Kein Platz mehr im Gratis-Plan für: Chemie')
         expect(syllabusTopicsFor(1)).toEqual(['Integrale', 'Reihen'])
-        expect(syllabusTopicsFor(2)).toEqual(['Zellatmung', 'Fotosynthese'])
+        // "Bio" and "BIO" are one subject, made once, with both their topics
+        expect(syllabusTopicsFor(2)).toEqual(['Zellatmung', 'Fotosynthese', 'Genetik'])
 
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Prüfung planen (2 Themen), Mathe' })) })
         expect(readGoalDraft()).toMatchObject({ subjectId: 1, fields: { kind: 'exam', name: 'Mathe Klausur', subject: '1' }, text: 'Integrale\nReihen' })
