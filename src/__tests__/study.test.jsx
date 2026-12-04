@@ -8,7 +8,7 @@ import { SET_ACCESS } from '../features/auth/authActionTypes'
 import {
     fetchSubjects, saveSubject, deleteSubject, fetchGoal, fetchGoals, deleteGoal,
     fetchStudySettings, saveStudySettings, fetchStudyStatus, fetchPlanPreview, applyPlan,
-    studyNow, unpinSession, fetchExamPeriods, saveExamPeriod, deleteExamPeriod, selectExamPeriods, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus, selectIsUniversity,
+    studyNow, unpinSession, fetchExamPeriods, saveExamPeriod, deleteExamPeriod, selectExamPeriods, selectSubjects, selectGoal, semesterGroups, selectPlanPreview, selectStudyStatus, selectIsUniversity,
 } from '../features/study/study'
 import { PUSH_KINDS } from '../features/pwa/push'
 import { NATIVE_CHANNELS } from '../features/native/nativePush'
@@ -67,6 +67,25 @@ describe('exam periods in the slice', () => {
         await store.dispatch(deleteExamPeriod(2))
         expect(selectExamPeriods(store.getState()).map(p => p.id)).toEqual([1])
         expect(selectGoal(5)(store.getState()).examPeriodId).toBeNull()
+    })
+})
+
+describe('semesterGroups', () => {
+    const sem = (id, extra = {}) => ({ id, name: `S${id}`, startsOn: null, endsOn: null, archived: false, ...extra })
+    const sub = (id, semesterId) => ({ id, semesterId })
+
+    it('puts the running semester first, keeps the rest in order and gathers subjects of no open semester last', () => {
+        const semesters = [sem(1, { startsOn: '2027-04-01' }), sem(2, { startsOn: '2026-10-01', endsOn: '2027-03-31' }), sem(3, { archived: true }), sem(4)]
+        const subjects = [sub(10, 2), sub(11, null), sub(12, 3), sub(13, 1)]
+        const groups = semesterGroups(subjects, semesters, '2026-12-04')
+        expect(groups.map(g => g.semester?.id ?? null)).toEqual([2, 1, 4, null])
+        expect(groups.map(g => g.subjects.map(s => s.id))).toEqual([[10], [13], [], [11, 12]])
+    })
+
+    it('a semester without an end runs from its start on; none at all leaves only the rest', () => {
+        expect(semesterGroups([], [sem(1), sem(2, { startsOn: '2026-01-01' })], '2026-12-04').map(g => g.semester.id)).toEqual([2, 1])
+        expect(semesterGroups([sub(1, null)], [], '2026-12-04')).toEqual([{ semester: null, subjects: [sub(1, null)] }])
+        expect(semesterGroups([], [], '2026-12-04')).toEqual([])
     })
 })
 

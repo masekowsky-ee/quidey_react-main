@@ -22,8 +22,9 @@ const PREVIEW_SET = 'STUDY_PREVIEW_SET';
 const PERIODS_SET = 'STUDY_PERIODS_SET';
 const PERIOD_SAVED = 'STUDY_PERIOD_SAVED';
 const PERIOD_REMOVED = 'STUDY_PERIOD_REMOVED';
+const SEMESTERS_SET = 'STUDY_SEMESTERS_SET';
 
-const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [] };
+const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [], semesters: [], average: null };
 
 export default function studyReducer(state = initialState, action) {
     switch (action.type) {
@@ -77,6 +78,8 @@ export default function studyReducer(state = initialState, action) {
                 // the server keeps a period's goals and clears the link
                 goals: Object.fromEntries(Object.entries(state.goals).map(([id, g]) => [id, g.examPeriodId === action.payload ? { ...g, examPeriodId: null } : g])),
             };
+        case SEMESTERS_SET:
+            return { ...state, semesters: action.payload.semesters, average: action.payload.average };
         default:
             return state;
     }
@@ -137,6 +140,38 @@ export const deleteExamPeriod = (id) => async (dispatch) => {
     await apiFetch(`${BASE}/exam-periods/${id}`, send('DELETE'));
     dispatch({ type: PERIOD_REMOVED, payload: id });
 };
+
+// ---------- semesters (university mode) ----------
+// { semesters: [{ id, name, startsOn, endsOn, archived }], average: { grade, credits } } (grade in the account's scale)
+export const fetchSemesters = () => async (dispatch) => {
+    const answer = await apiFetch(`${BASE}/semesters`);
+    dispatch({ type: SEMESTERS_SET, payload: answer });
+    return answer;
+};
+
+// id null: a new semester. { name, startsOn?, endsOn?, archived? }. Archiving moves its subjects along
+// and deleting unlinks them on the server, so both lists are read again.
+export const saveSemester = (id, data) => async (dispatch) => {
+    const semester = await apiFetch(id == null ? `${BASE}/semesters` : `${BASE}/semesters/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    await Promise.all([dispatch(fetchSemesters()), data.archived !== undefined && dispatch(fetchSubjects())]);
+    return semester;
+};
+
+export const deleteSemester = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/semesters/${id}`, send('DELETE'));
+    await Promise.all([dispatch(fetchSemesters()), dispatch(fetchSubjects())]);
+};
+
+// Active subjects by semester: [{ semester (null: none), subjects }]. Open semesters only, the one
+// running today first, then the server's order (newest first); subjects of no open semester last.
+export function semesterGroups(subjects, semesters, today) {
+    const open = semesters.filter(s => !s.archived);
+    const running = (s) => Boolean(s.startsOn && s.startsOn <= today && (!s.endsOn || today <= s.endsOn));
+    const ordered = [...open.filter(running), ...open.filter(s => !running(s))];
+    const groups = ordered.map(semester => ({ semester, subjects: subjects.filter(s => s.semesterId === semester.id) }));
+    const rest = subjects.filter(s => !open.some(m => m.id === s.semesterId));
+    return rest.length ? [...groups, { semester: null, subjects: rest }] : groups;
+}
 
 // ---------- goals ----------
 export const fetchGoal = (id) => async (dispatch) => {
@@ -348,4 +383,6 @@ export const selectStudyStatus = (state) => state.study.status;
 export const selectPlanPreview = (state) => state.study.preview;
 export const selectStudySettings = (state) => state.study.settings;
 export const selectExamPeriods = (state) => state.study.examPeriods;
+export const selectSemesters = (state) => state.study.semesters;
+export const selectSemesterAverage = (state) => state.study.average;
 export const selectIsUniversity = (state) => state.study.settings?.studyMode === 'university';

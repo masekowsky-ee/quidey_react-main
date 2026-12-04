@@ -150,6 +150,8 @@ export default {
     tip_studyGoal_text: 'An exam, assignment or talk with a date. Quidey splits it into topics and plans study time into your calendar.',
     tip_studyGrades_title: 'Your grades',
     tip_studyGrades_text: 'Enter a grade for finished work. Quidey works out the average of the exams and of all other work per subject.',
+    tip_studySemesters_title: 'Semesters',
+    tip_studySemesters_text: 'Sort your subjects into semesters and enter their credits. Quidey works out your weighted average from them. Archive a semester and its subjects go with it.',
     tip_homeworkSuggestions_title: 'Homework from Untis',
     tip_homeworkSuggestions_text: 'Quidey suggests your homework here. Take it as a task, optionally with a working time.',
     tip_studySubject_title: 'Your subjects',

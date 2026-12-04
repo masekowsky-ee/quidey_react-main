@@ -50,6 +50,7 @@ export const TIPS = [
     { id: 'studyGoal', page: (p) => p === paths.study, target: '[data-tip="study-new-goal"]' },
     { id: 'studySubject', page: (p) => p === paths.study, target: '[data-tip="study-new-subject"]' },
     { id: 'studyGrades', page: (p) => p === paths.study, target: '[data-tip="study-grades"]' },
+    { id: 'studySemesters', page: (p) => p === paths.study, target: '[data-tip="study-semesters"]' },
     { id: 'homeworkSuggestions', page: (p) => p === paths.study, target: '[data-tip="homework-suggestions"]' },
     { id: 'notesNew', page: isPath(paths.notes), target: '[data-tip="notes-new"]' },
     { id: 'notesFolder', page: isPath(paths.notes), target: '[data-tip="notes-folder"]' },

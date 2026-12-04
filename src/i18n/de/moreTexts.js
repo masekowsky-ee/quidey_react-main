@@ -153,6 +153,8 @@ export default {
     tip_studyGoal_text: 'Prüfung, Abgabe oder Vortrag mit Datum. Quidey teilt es in Themen und plant die Lernzeiten in deinen Kalender.',
     tip_studyGrades_title: 'Deine Noten',
     tip_studyGrades_text: 'Trag bei erledigten Arbeiten eine Note ein. Quidey rechnet pro Fach den Schnitt der Klausuren und den der übrigen Arbeiten aus.',
+    tip_studySemesters_title: 'Semester',
+    tip_studySemesters_text: 'Ordne deine Fächer Semestern zu und trag die Credits ein. Quidey rechnet daraus deinen gewichteten Notenschnitt. Archivierst du ein Semester, wandern seine Fächer mit.',
     tip_homeworkSuggestions_title: 'Hausaufgaben aus Untis',
     tip_homeworkSuggestions_text: 'Hier schlägt Quidey dir deine Hausaufgaben vor. Übernimm sie als Aufgabe, optional mit Bearbeitungszeit.',
     tip_studySubject_title: 'Deine Fächer',

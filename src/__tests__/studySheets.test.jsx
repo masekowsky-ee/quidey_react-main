@@ -22,7 +22,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers, shortenAnswers
+let semesters, average, periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers, shortenAnswers
 const part = (id, name, extra = {}) => ({ id, name, position: id, estimateMinutes: 120, estimateSource: 'default', role: 'part', doneAt: null, credit: 0, remaining: 120, ...extra })
 const newGoal = () => ({
     id: 20, subjectId: 1, kind: 'exam', name: 'Klausur Analysis', due: inDays(10), dueTime: null, planMode: 'days', status: 'active',
@@ -63,6 +63,8 @@ beforeEach(() => {
         { id: 2, name: 'Physik', emoji: null, color: 'green', archived: false, nextGoal: null },
     ]
     periods = [{ id: 7, name: 'Winterklausuren', startsOn: inDays(30), endsOn: inDays(44) }]
+    semesters = []
+    average = { grade: null, credits: 0 }
     previews = [previewOf()]
     replanAnswers = []
     goalSessions = []
@@ -81,6 +83,14 @@ beforeEach(() => {
             return made
         }
         if (url === `${BASE}/exam-periods` && method === 'GET') return periods
+        if (url === `${BASE}/semesters` && method === 'GET') return { semesters, average }
+        if (url === `${BASE}/semesters` && method === 'POST') {
+            const made = { id: 30, archived: false, ...body }
+            semesters = [...semesters, made]
+            return made
+        }
+        const subjectUrl = url.match(new RegExp(`^${BASE}/subjects/(\\d+)$`))
+        if (subjectUrl && method === 'PATCH') return { ...subjects.find(x => x.id === Number(subjectUrl[1])), ...body }
         if (url === `${BASE}/exam-periods` && method === 'POST') {
             const made = { id: 8, ...body }
             periods = [...periods, made]
@@ -720,5 +730,92 @@ describe('exam periods (university mode)', () => {
         open('/study')
         await screen.findByText('Mathe')
         expect(screen.queryByText('Prüfungsphasen')).toBeNull()
+    })
+})
+
+describe('semesters and credits (university mode)', () => {
+    const university = () => { settings.studyMode = 'university' }
+    const sem = (id, name, extra = {}) => ({ id, name, startsOn: null, endsOn: null, archived: false, ...extra })
+
+    it('groups the subjects by semester, the running one first, archived ones folded away, with the weighted average', async () => {
+        university()
+        semesters = [sem(1, 'SoSe 27', { startsOn: inDays(100) }), sem(2, 'WiSe 26/27', { startsOn: inDays(-30), endsOn: inDays(60) }), sem(3, 'SoSe 26', { archived: true })]
+        subjects = [
+            { ...subjects[0], semesterId: 2, credits: 7.5 },
+            { ...subjects[1], semesterId: null, credits: null },
+            { id: 3, name: 'Chemie', emoji: null, color: 'red', archived: true, nextGoal: null, semesterId: 3, credits: 5 },
+        ]
+        average = { grade: 2.3, credits: 12.5 }
+        open('/study')
+        expect(await screen.findByText('Gewichteter Schnitt Ø 2,3 · 12,5 ECTS')).toBeTruthy()
+        const titles = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+        expect(titles.slice(0, 3)).toEqual(['WiSe 26/27', 'SoSe 27', 'Ohne Semester'])
+        expect(within(screen.getByText('WiSe 26/27').closest('section')).getByText('7,5 ECTS')).toBeTruthy()
+        expect(within(screen.getByText('SoSe 27').closest('section')).getByText('Noch kein Fach in diesem Semester')).toBeTruthy()
+        expect(within(screen.getByText('Ohne Semester').closest('section')).getByText('Physik')).toBeTruthy()
+        expect(screen.queryByText('SoSe 26')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: /Archivierte Fächer/ }))
+        expect(screen.getByText('SoSe 26')).toBeTruthy()
+        expect(screen.getByText('Chemie')).toBeTruthy()
+    })
+
+    it('adds a semester through its sheet; a new subject joins the semester shown first', async () => {
+        university()
+        open('/study')
+        fireEvent.click(await screen.findByRole('button', { name: 'Semester hinzufügen' }))
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'WiSe 26/27' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/semesters`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/semesters`, 'POST')[0])).toEqual({ name: 'WiSe 26/27', startsOn: null, endsOn: null })
+        expect(await screen.findByRole('heading', { name: 'WiSe 26/27' })).toBeTruthy()
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        fireEvent.change(screen.getByLabelText('Name des Fachs'), { target: { value: 'Statistik' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Fach' }))
+        await waitFor(() => expect(calls(`${BASE}/subjects`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/subjects`, 'POST')[0])).toEqual({ name: 'Statistik', semesterId: 30 })
+    })
+
+    it('archiving a semester from its sheet sends archived and reads the subjects again', async () => {
+        university()
+        semesters = [sem(2, 'WiSe 26/27')]
+        const base = apiFetch.getMockImplementation()
+        apiFetch.mockImplementation(async (url, options = {}) => (url === `${BASE}/semesters/2` ? { ...semesters[0], archived: true } : base(url, options)))
+        open('/study')
+        fireEvent.click(await screen.findByRole('button', { name: 'Semester bearbeiten: WiSe 26/27' }))
+        const dialog = await screen.findByRole('dialog')
+        const before = calls(`${BASE}/subjects`).length
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Archivieren' }))
+        await waitFor(() => expect(calls(`${BASE}/semesters/2`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/semesters/2`, 'PATCH')[0])).toEqual({ archived: true })
+        await waitFor(() => expect(calls(`${BASE}/subjects`).length).toBeGreaterThan(before))
+    })
+
+    it('the subject sheet sets semester and credits', async () => {
+        university()
+        semesters = [sem(2, 'WiSe 26/27'), sem(3, 'SoSe 26', { archived: true })]
+        open('/study/1')
+        fireEvent.click(await screen.findByRole('button', { name: 'Fach bearbeiten' }))
+        const dialog = await screen.findByRole('dialog')
+        const picker = await within(dialog).findByLabelText('Semester')
+        await waitFor(() => expect(within(picker).getByRole('option', { name: 'WiSe 26/27' })).toBeTruthy())
+        expect(within(picker).queryByRole('option', { name: 'SoSe 26' })).toBeNull()
+        fireEvent.change(picker, { target: { value: '2' } })
+        const credits = within(dialog).getByLabelText('Credits (ECTS)')
+        fireEvent.change(credits, { target: { value: '61' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        expect(await within(dialog).findByText('Credits gehen von 0 bis 60.')).toBeTruthy()
+        fireEvent.change(credits, { target: { value: '7,5' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/subjects/1`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/subjects/1`, 'PATCH')[0])).toEqual({ semesterId: 2, credits: 7.5 })
+    })
+
+    it('school mode has no semesters, credits or weighted average', async () => {
+        open('/study')
+        await screen.findByText('Mathe')
+        expect(screen.queryByRole('button', { name: 'Semester hinzufügen' })).toBeNull()
+        expect(screen.queryByText(/Gewichteter Schnitt/)).toBeNull()
+        expect(calls(`${BASE}/semesters`)).toHaveLength(0)
     })
 })
