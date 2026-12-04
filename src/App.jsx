@@ -26,10 +26,12 @@ import DeleteScopeDialog from './components/task/DeleteScopeDialog.jsx';
 import PushOffer from './components/PushOffer.jsx';
 import OnboardingPrompts from './components/onboarding/OnboardingPrompts.jsx';
 import QuickAdd from './components/QuickAdd.jsx';
+import CollectionsDirectory from './components/collections/CollectionsDirectory.jsx';
 import AddFab from './components/home/AddFab.jsx';
 import AssistantFab from './components/assistant/AssistantFab.jsx';
 import { showsAddFab } from './features/layout/addFab.js';
 import { COMMUNITY_PATHS } from './features/community/paths.js';
+import { paths } from './features/app/navTable.js';
 import { LegalFooter } from './legal/LegalFooter.jsx';
 import AuthDialog from './components/auth/AuthDialog.jsx';
 import GuestTourInvite from './components/guest/GuestTourInvite.jsx';
@@ -117,6 +119,8 @@ function App(){
         <Header/>
         <Menu/>
         <TabBar/>
+        {/* the Fokusraum only; where the menu is docked (testers' rail / command bar) it holds the left edge instead */}
+        {!guest && location.pathname === paths.focus && (navModel === 'bar' || navModel === 'drawer') && <CollectionsDirectory/>}
         <CustomError/>
         <Toaster/>
         <UpdatePrompt/>

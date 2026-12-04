@@ -97,6 +97,8 @@ export default {
     collections: 'Sammlungen',
     collectionsSubtitle: 'Aufgaben, Events und Notizen, die zusammengehören. Zum Beispiel eine Klausur mit allem, was du dafür lernst.',
     collectionsBack: 'Alle Sammlungen',
+    collectionDirFold: 'Sammlungen einklappen',
+    collectionDirOpen: 'Sammlungen ausklappen',
     collectionsEmpty: 'Noch keine Sammlung.',
     collectionsEmptyHint: 'Leg eine an, zum Beispiel „Klausur Mathe“, und pack das Event, deine Lern-Aufgaben und die Formelsammlung hinein. Das geht auch aus einer Aufgabe, einem Event oder einer Notiz heraus.',
     collectionsIn: 'In Sammlungen',

@@ -91,6 +91,8 @@ export default {
     collections: 'Collections',
     collectionsSubtitle: 'Tasks, events and notes that belong together. An exam, say, with everything you learn for it.',
     collectionsBack: 'All collections',
+    collectionDirFold: 'Fold collections',
+    collectionDirOpen: 'Show collections',
     collectionsEmpty: 'No collection yet.',
     collectionsEmptyHint: 'Start one, e.g. "Maths exam", and put the event, your study tasks and the formula sheet in. That works from a task, an event or a note too.',
     collectionsIn: 'In collections',

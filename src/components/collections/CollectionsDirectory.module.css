@@ -1,0 +1,142 @@
+/* The collections directory down the left edge, below the header. Its width is the shell's
+   --sidebar-w (AppShell.module.css: open or folded); phones have no room for it. */
+.dir {
+    position: fixed;
+    top: var(--header-h);
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-w);
+    z-index: var(--z-header);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(0.5rem + env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    border-right: 1px solid var(--border);
+    background: var(--surface-bar);
+    overflow: hidden;
+    transition: width var(--ease), opacity 0.45s ease, visibility 0.45s;
+}
+
+@media (max-width: 720px) {
+    .dir {
+        display: none;
+    }
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    min-height: 2rem;
+}
+
+.dir[data-collapsed] .head {
+    justify-content: center;
+}
+
+.title {
+    padding: 0 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.title:hover,
+.title[aria-current] {
+    color: var(--text-h);
+}
+
+.toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.toggle:hover {
+    color: var(--text-h);
+    background: color-mix(in srgb, var(--text-h) 8%, transparent);
+}
+
+/* points left when open (fold), right when folded (open) */
+.toggle svg {
+    transform: rotate(90deg);
+    transition: transform var(--ease);
+}
+
+.dir[data-collapsed] .toggle svg {
+    transform: rotate(-90deg);
+}
+
+.list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--ease-out), background-color var(--ease-out);
+}
+
+.dir[data-collapsed] .item {
+    justify-content: center;
+    padding: 0;
+}
+
+.item:hover {
+    color: var(--text-h);
+    background: color-mix(in srgb, var(--text-h) 6%, transparent);
+}
+
+/* the collection you are on: full ink, a light fill, as in the menu */
+.item[aria-current] {
+    color: var(--text-h);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--text-h) 11%, transparent);
+}
+
+.emoji {
+    flex: none;
+    width: 1.25rem;
+    text-align: center;
+}
+
+.name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.all {
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    padding-top: 0.25rem;
+}

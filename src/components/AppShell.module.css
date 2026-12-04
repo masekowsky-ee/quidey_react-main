@@ -14,6 +14,7 @@
   flex-direction: column;
   padding-left: var(--sidebar-w);
   box-sizing: border-box;
+  transition: padding-left var(--ease);
 }
 
 /* calm mode (features/focus/calm.js): while a focus round runs in the Fokusraum the navigation,
@@ -21,17 +22,24 @@
 .shell [data-part="header"],
 .shell [data-part="tabbar"],
 .shell [data-part="add-fab"],
-.shell [data-part="assistant-fab"] {
+.shell [data-part="assistant-fab"],
+.shell [data-part="collection-dir"] {
   transition: opacity 0.45s ease, visibility 0.45s;
 }
 
 .shell[data-calm] [data-part="header"],
 .shell[data-calm] [data-part="tabbar"],
 .shell[data-calm] [data-part="add-fab"],
-.shell[data-calm] [data-part="assistant-fab"] {
+.shell[data-calm] [data-part="assistant-fab"],
+.shell[data-calm] [data-part="collection-dir"] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* calm mode: the hidden header leaves no gap, the Fokusraum starts at the top */
+.shell[data-calm] [data-part="focus-room"] {
+  --header-h: env(safe-area-inset-top, 0px);
 }
 
 .main {
@@ -94,5 +102,22 @@
   .shell[data-nav="command"] {
     --sidebar-w: 13rem;
     --page-gutter: 1.75rem;
+  }
+}
+
+/* The collections directory down the left edge (collections/CollectionsDirectory.jsx, tablets and
+   up; App leaves it out where the menu itself is docked). Last, so it wins over data-nav. */
+@media (min-width: 721px) {
+  .shell:has([data-part="collection-dir"]) {
+    --sidebar-w: 14rem;
+  }
+
+  .shell:has([data-part="collection-dir"][data-collapsed]) {
+    --sidebar-w: 3.5rem;
+  }
+
+  /* calm mode: the Fokusraum takes the whole width */
+  .shell[data-calm]:has([data-part="collection-dir"]) {
+    --sidebar-w: 0px;
   }
 }
