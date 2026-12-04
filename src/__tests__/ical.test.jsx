@@ -14,7 +14,7 @@ vi.mock('../features/api/api', async (importOriginal) => ({
     apiFetch: vi.fn(),
 }))
 
-const CONNECTED = { connected: true, host: 'uni.example.org', lastSyncedAt: '2026-11-09T09:00:00.000Z', lastError: null }
+const CONNECTED = { available: true, connected: true, host: 'uni.example.org', lastSyncedAt: '2026-11-09T09:00:00.000Z', lastError: null }
 const call = (path, method) => apiFetch.mock.calls.find(([url, o]) => url === path && (o?.method ?? 'GET') === method)
 
 describe('lectures as calendar entries', () => {
@@ -33,7 +33,7 @@ describe('the iCal link in the settings', () => {
     let answers
     beforeEach(() => {
         rememberIcalStatus(null)
-        answers = { status: { connected: false } }
+        answers = { status: { available: true, connected: false } }
         apiFetch.mockReset()
         apiFetch.mockImplementation(async (url, options = {}) => {
             const method = options.method ?? 'GET'
@@ -71,6 +71,12 @@ describe('the iCal link in the settings', () => {
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Verbinden' })) })
         expect(screen.getByRole('alert')).toHaveTextContent(/nicht erreichbar/)
         expect(screen.getByLabelText('iCal-Link deines Stundenplans')).toBeInTheDocument()
+    })
+
+    it('not set up on this server: says so', async () => {
+        answers.status = { available: false, connected: false }
+        await open()
+        expect(screen.getByText(/noch nicht eingerichtet/)).toBeInTheDocument()
     })
 
     it('a sync that failed shows the error; removing asks once and deletes', async () => {

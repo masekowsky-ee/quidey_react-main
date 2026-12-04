@@ -27,6 +27,7 @@ export default function IcalSettings() {
     const [askRemove, setAskRemove] = useState(false);
 
     if (!status) return <Bone h="6rem" />;
+    if (status.available === false && !status.connected) return <p className={styles.muted}>{t('untisNotSetUp')}</p>;
 
     const run = async (job) => {
         setBusy(true);
