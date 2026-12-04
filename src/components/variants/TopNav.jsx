@@ -53,12 +53,15 @@ export default function TopNav({ inline = false }) {
                     count={taskInviteCount} countLabel={t('taskInvitesTitle')} />
                 <Tab {...item('focus')} tip="nav-focus" />
                 {inline && <Tab {...item('study')} tip="nav-study" />}
-                <Tab {...item('community')} match={isCommunityPath} tip="nav-community"
-                    count={inviteCount + friendRequests + familyInvites} countLabel={t('communityCount')}
-                    news={news.together || news.social || news.feed} newsLabel={t('menuNews')} />
-                {/* Notizen takes the inbox's place here: the inbox is the header's icon (and the drawer's / tab bar's entry) */}
-                <Tab {...item('notes')} tip="nav-notes" />
-                <Tab {...item('stats')} tip="nav-stats" />
+                {/* the app's own look: only the main places, the rest is behind "Mehr" */}
+                {!inline && <>
+                    <Tab {...item('community')} match={isCommunityPath} tip="nav-community"
+                        count={inviteCount + friendRequests + familyInvites} countLabel={t('communityCount')}
+                        news={news.together || news.social || news.feed} newsLabel={t('menuNews')} />
+                    {/* Notizen takes the inbox's place here: the inbox is the header's icon (and the drawer's / tab bar's entry) */}
+                    <Tab {...item('notes')} tip="nav-notes" />
+                    <Tab {...item('stats')} tip="nav-stats" />
+                </>}
             </div>
             {inline
                 ? <button type="button" className={styles.tab} onClick={() => dispatch(setShowMenu(true))} data-tip="nav-more"

@@ -1,10 +1,10 @@
 /* Fokusraum: three steps on the left (the goal, the timer, the recap in a break), the session's
-   note beside them from 1100px (sticky), one column below; everything else in the "Fokus-
+   note beside them from 900px (sticky), the whole width, one column below; everything else in the "Fokus-
    Einstellungen" sheet. Calm on purpose: one filled button (start), the accent only on the ring
    and the break, the goal in the serif as the one large line. */
 .page {
     composes: page from '../ui.module.css';
-    width: min(var(--content-w), calc(100% - 2 * var(--page-gutter, 1rem)));
+    width: calc(100% - 2 * var(--page-gutter, 1rem));
     margin: 0 auto;
     padding-bottom: 5rem;
     box-sizing: border-box;
@@ -56,9 +56,9 @@
     min-width: 0;
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
     .columns {
-        grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
+        grid-template-columns: minmax(0, 1fr) minmax(22rem, 1fr);
     }
 
     .notesCol {

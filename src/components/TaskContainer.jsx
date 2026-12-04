@@ -296,7 +296,7 @@ export default function TaskContainer(props){
                             <p className={styles.emptyTitle}>{t('noOpenTasks')}</p>
                             <p className={styles.emptyText}>{t('noOpenTasksHint')}</p>
                         </div>
-                        : <ul className={styles.list} aria-label={t('toDo')} data-scrolls={!plain || expanded || undefined}>
+                        : <ul className={styles.list} aria-label={t('toDo')} data-scrolls={!plain || undefined}>
                             <AnimatePresence>
                                 {(plain && !expanded ? listedOpen.slice(0, PLAIN_ROWS) : listedOpen)
                                     .map((task, index) => <TaskRow key={task.id} {...rowProps(task, index)} />)}
