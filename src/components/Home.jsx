@@ -23,6 +23,7 @@ import NextStep from './home/NextStep.jsx'
 import ReplanCard from './study/ReplanCard.jsx'
 import { DESKTOP_QUERY, useMediaQuery } from '../features/layout/breakpoints.js'
 import { isEvent } from '../features/tasks/kinds.js'
+import { selectListedTasks } from '../features/tasks/taskAction.js'
 import { selectHasMax } from '../features/pro/pro.js'
 import { useTranslation } from '../i18n/useTranslation.js'
 import { DEFAULT_UI_VARIANT, useUiVariant } from '../features/tester/variants.js'
@@ -42,7 +43,7 @@ export default function Home(){
     const { t } = useTranslation();
     const desktop = useMediaQuery(DESKTOP_QUERY);
 
-    const tasks = useSelector(state => state.task.tasks);
+    const tasks = useSelector(selectListedTasks);
     const hasMax = useSelector(selectHasMax);
     const sharedTasks = useSelector(selectSharedSoloTasks);
     const showSharedTasks = useSelector(state => state.settings.showSharedTasks);

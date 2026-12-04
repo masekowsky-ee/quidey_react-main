@@ -150,6 +150,24 @@ describe('streak', () => {
         expect(within(friends).getByLabelText('12 Tage in Folge')).toBeInTheDocument()
     })
 
+    it('Home folds challenges and friends into one line, and remembers it open', async () => {
+        const store = makeStore()
+        store.dispatch({ type: 'PROGRESS_LOADED', payload: PROGRESS })
+        store.dispatch({ type: SET_FRIENDS, payload: [{ ...ANN, online: true }, { ...BEN, online: false }] })
+        const { unmount } = await act(async () => renderWith(store, <Momentum />))
+
+        const row = screen.getByText('Herausforderungen 1 von 3').closest('details')
+        expect(row).not.toHaveAttribute('open')
+        expect(within(row.querySelector('summary')).getByText('1 Freund online')).toBeInTheDocument()
+
+        row.open = true
+        fireEvent(row, new Event('toggle'))
+        expect(JSON.parse(localStorage.getItem('homeMomentumOpen'))).toBe(true)
+        unmount()
+        await act(async () => { renderWith(store, <Momentum />) })
+        expect(screen.getByText('Herausforderungen 1 von 3').closest('details')).toHaveAttribute('open')
+    })
+
     it('the next milestone after a streak', () => {
         expect(nextStreakMilestone(0)).toBe(3)
         expect(nextStreakMilestone(5)).toBe(7)

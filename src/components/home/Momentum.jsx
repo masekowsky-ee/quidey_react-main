@@ -13,6 +13,7 @@ import LevelPlant from '../progress/LevelPlant';
 import Icon from '../icons';
 import { Bone, Skeleton } from '../skeleton/Skeleton.jsx';
 import { quietly } from '../../features/api/quietly';
+import { useStored } from '../../features/focus/useStored';
 
 const FACES = 4;
 const STREAKS_SHOWN = 3;
@@ -63,8 +64,9 @@ function StreakCard({ progress }) {
     );
 }
 
-// Today: the three daily challenges at a glance and the plant with the way to the next level
-function TodayCard({ progress }) {
+// Today: the three daily challenges at a glance and the plant with the way to the next level.
+// plain: without its own panel (inside the folded row)
+function TodayCard({ progress, plain = false }) {
     const { t, language } = useTranslation();
     const { level, xp, levelStartXp, nextLevelXp } = progress;
     const top = nextLevelXp === null;
@@ -72,7 +74,7 @@ function TodayCard({ progress }) {
     const done = progress.daily.filter(challenge => challenge.done).length;
 
     return (
-        <section className={styles.card} aria-labelledby="today-title">
+        <section className={plain ? styles.part : styles.card} aria-labelledby="today-title">
             <div className={styles.cardHead}>
                 <h2 id="today-title">{t('momentumToday')}</h2>
                 <small>{fill(t('momentumChallengesDone'), { done, all: progress.daily.length })}</small>
@@ -104,8 +106,9 @@ function TodayCard({ progress }) {
 }
 
 // Friends: who is online right now, and the longest streaks among friends this week
-function FriendsCard() {
+function FriendsCard({ plain = false }) {
     const { t } = useTranslation();
+    const box = plain ? styles.part : styles.card;
     const friends = useSelector(state => state.friends.friends);
     const ranking = useSelector(state => state.progress.ranking?.ranking ?? []);
     const online = useOnlineFriends();
@@ -114,7 +117,7 @@ function FriendsCard() {
 
     if (friends.length === 0) {
         return (
-            <section className={styles.card} aria-labelledby="friends-title">
+            <section className={box} aria-labelledby="friends-title">
                 <h2 id="friends-title" className={styles.cardHead}>{t('momentumFriends')}</h2>
                 <p className={styles.empty}>{t('momentumNoFriends')}</p>
                 <Link to={friendsPath('add')} className={styles.cardLink}>{t('addFriend')} →</Link>
@@ -123,7 +126,7 @@ function FriendsCard() {
     }
 
     return (
-        <section className={styles.card} aria-labelledby="friends-title">
+        <section className={box} aria-labelledby="friends-title">
             <div className={styles.cardHead}>
                 <h2 id="friends-title">{t('momentumFriends')}</h2>
                 <small>
@@ -161,6 +164,31 @@ function FriendsCard() {
     );
 }
 
+// Challenges and friends folded into one line, so Home stays short; open or closed is kept on this device
+function MoreRow({ progress }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useStored('homeMomentumOpen', false);
+    const hasFriends = useSelector(state => state.friends.friends.length > 0);
+    const online = useOnlineFriends();
+    const done = progress.daily.filter(challenge => challenge.done).length;
+    const friendsLine = !hasFriends ? t('momentumFriends')
+        : online.length > 0 ? fill(t(online.length === 1 ? 'onlineFriendsOne' : 'onlineFriendsCount'), { count: online.length })
+            : t('momentumNobodyOnline');
+
+    return (
+        <details className={`${styles.card} ${styles.more}`} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+            <summary className={styles.moreSummary}>
+                <span>{t('momentumToday')} {fill(t('momentumChallengesDone'), { done, all: progress.daily.length })}</span>
+                <span aria-hidden="true">·</span>
+                <span>{friendsLine}</span>
+                <Icon name="chevronDown" size={16} className={styles.moreIcon} />
+            </summary>
+            <TodayCard progress={progress} plain />
+            <FriendsCard plain />
+        </details>
+    );
+}
+
 // The strip's shape until my progress is there: the three cards with their titles, the last
 // seven days (known already), grey where streak, challenges, level and friends will be
 export function MomentumSkeleton({ stacked = false }) {
@@ -168,8 +196,7 @@ export function MomentumSkeleton({ stacked = false }) {
     const weekday = new Intl.DateTimeFormat(localeOf(language), { weekday: 'narrow' });
     const lastDays = Array.from({ length: 7 }, (_, i) => { const day = new Date(); day.setDate(day.getDate() - 6 + i); return day; });
     return (
-        // as tall as the loaded cards, so the week below doesn't move
-        <Skeleton className={`${styles.strip} ${stacked ? styles.stacked : ''}`} style={{ minHeight: '16rem' }}>
+        <Skeleton className={`${styles.strip} ${stacked ? styles.stacked : ''}`}>
             <section className={styles.card}>
                 <h2 className={styles.cardHead}>{t('streakTitle')}</h2>
                 <div className={styles.streakTop}>
@@ -186,35 +213,18 @@ export function MomentumSkeleton({ stacked = false }) {
                 </ol>
                 <Bone w="80%" />
             </section>
-            <section className={styles.card}>
-                <h2 className={styles.cardHead}>{t('momentumToday')}</h2>
-                <ul className={styles.challenges}>
-                    {['75%', '88%', '62%'].map(w => (
-                        <li key={w}>
-                            <Bone w={w} h="0.8125rem" />
-                            <Bone w="1.75rem" h="0.75rem" />
-                            <span className={styles.bar} />
-                        </li>
-                    ))}
-                </ul>
-                <div className={styles.levelRow}>
-                    <Bone round w="2.5rem" />
-                    <span className={styles.levelText} style={{ gap: '0.3rem' }}>
-                        <Bone w="8rem" h="0.8125rem" />
-                        <Bone w="6.5rem" h="0.75rem" />
-                    </span>
-                </div>
-            </section>
-            <section className={styles.card}>
-                <h2 className={styles.cardHead}>{t('momentumFriends')}</h2>
-                <Bone w="7rem" h="0.875rem" style={{ marginTop: 'auto' }} />
+            <section className={`${styles.card} ${styles.more}`}>
+                <span className={styles.moreSummary}>
+                    <span>{t('momentumToday')}</span>
+                    <Bone w="9rem" h="0.875rem" />
+                </span>
             </section>
         </Skeleton>
     );
 }
 
-// Home's motivation strip, under the day's title: streak, today's challenges and level,
-// friends. Its shape until my progress is loaded (App loads it once signed in).
+// Home's motivation strip, under the day's title: the streak, then today's challenges, level
+// and friends folded into one row. Its shape until my progress is loaded (App loads it once signed in).
 // stacked: one panel under the other (Home's side column on wide screens)
 export default function Momentum({ stacked = false }) {
     const dispatch = useDispatch();
@@ -230,8 +240,7 @@ export default function Momentum({ stacked = false }) {
     return (
         <div className={`${styles.strip} ${stacked ? styles.stacked : ''}`} role="region" aria-label={t('momentumTitle')}>
             <StreakCard progress={progress} />
-            <TodayCard progress={progress} />
-            <FriendsCard />
+            <MoreRow progress={progress} />
         </div>
     );
 }

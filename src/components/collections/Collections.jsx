@@ -119,7 +119,7 @@ function CollectionList() {
 const KINDS = [['task', 'collectionKindTask'], ['event', 'collectionKindEvent'], ['note', 'collectionKindNote']];
 
 // Search what I have (tasks, events, notes not in it yet) or make something new right in it
-function AddBar({ collection, tasks, notes, create }) {
+export function AddBar({ collection, tasks, notes, create }) {
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
     const [query, setQuery] = useState('');

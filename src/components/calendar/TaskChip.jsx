@@ -1,6 +1,6 @@
 import styles from '../Calendar.module.css';
 import { prioLevel, taskTimeText, prioClasses } from '../../features/calendar/calendar';
-import { isOverdue } from '../../features/helperFunction';
+import { isOverdue, isPassedSession } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import Icon from '../icons.jsx';
 import { taskColorAttr } from '../../features/tasks/taskColors';
@@ -22,6 +22,7 @@ export default function TaskChip({ task, today, onOpen, startDrag, dragging, sho
         styles.chip,
         event ? styles.chipEvent : PRIO_CLASS[prioLevel(task.prio)],
         task.done && styles.chipDone,
+        isPassedSession(task, today) && styles.missed,
         isOverdue(task, today) && styles.chipOverdue,
         dragging && styles.chipDragging,
         task.projected && styles.chipProjected,

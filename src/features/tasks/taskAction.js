@@ -1,6 +1,7 @@
 import { ADD_TASK, DELETE_TASK, ADD_GROUP, DELETE_GROUP, EDIT_DISPLAYGROUP, DELETE_GROUP_TASKS, EDIT_GROUP, CREATE_NOTE, DELETE_NOTE, SET_TASK_STATE, UPDATE_TASK_PROPS, EDIT_NOTE, GET_NOTES, REFRESH_TASKS, TASK_REPLACED, SET_TASK_INVITES, TASK_INVITE_ACCEPTED, TASK_INVITE_REMOVED, TASK_SHARE_REMOVED, SET_EVENT_TYPES, EVENT_TYPE_SAVED, EVENT_TYPE_REMOVED } from './taskActionTypes';
 import { track } from '../usage/usage';
-import { toInputDate } from '../helperFunction';
+import { toInputDate, isPassedSession } from '../helperFunction';
+import { createSelector } from '@reduxjs/toolkit';
 import { apiFetch } from '../api/api';
 import { askDeleteScope, isRepeating } from './deleteScope';
 import { dateKey } from '../calendar/calendar';
@@ -347,3 +348,7 @@ export const refreshTaskNotes = () => {
 
 // whether my tasks are there: loaded from the server, or some already in the list (added offline, in tests)
 export const selectTasksLoaded = (state) => state.task.loaded || state.task.tasks.length > 0;
+
+// The tasks lists show: without the open sessions of goals whose day is over (Lernen and the calendar still have them).
+// shortcut: today is read when the tasks change, so a page left open past midnight keeps yesterday's view until the next reload of the tasks
+export const selectListedTasks = createSelector([(state) => state.task.tasks], (tasks) => tasks.filter(task => !isPassedSession(task)));

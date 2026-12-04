@@ -354,6 +354,7 @@ describe('collections as the workspace, one per subject', () => {
             'GET /api/tester/collections': [trip, physics],
             'GET /api/tester/study/subjects': [{ id: 2, name: 'Physik', emoji: null, color: 'blue', archived: false }],
             'GET /api/tester/study/goals?subject=2': [],
+            'GET /api/tester/study/grades': [],
         })
         wrap(<SubjectView subjectId={2} />, makeStore({ tasks }))
         await act(async () => {})

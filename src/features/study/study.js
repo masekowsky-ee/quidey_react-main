@@ -24,8 +24,9 @@ const PERIODS_SET = 'STUDY_PERIODS_SET';
 const PERIOD_SAVED = 'STUDY_PERIOD_SAVED';
 const PERIOD_REMOVED = 'STUDY_PERIOD_REMOVED';
 const SEMESTERS_SET = 'STUDY_SEMESTERS_SET';
+const GRADES_SET = 'STUDY_GRADES_SET';
 
-const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [], semesters: [], average: null };
+const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [], semesters: [], average: null, grades: [] };
 
 export default function studyReducer(state = initialState, action) {
     switch (action.type) {
@@ -79,6 +80,8 @@ export default function studyReducer(state = initialState, action) {
                 // the server keeps a period's goals and clears the link
                 goals: Object.fromEntries(Object.entries(state.goals).map(([id, g]) => [id, g.examPeriodId === action.payload ? { ...g, examPeriodId: null } : g])),
             };
+        case GRADES_SET:
+            return { ...state, grades: action.payload };
         case SEMESTERS_SET:
             return { ...state, semesters: action.payload.semesters, average: action.payload.average };
         default:
@@ -114,6 +117,25 @@ export const saveSubject = (id, data) => async (dispatch) => {
     dispatch({ type: SUBJECT_SAVED, payload: subject });
     if (id != null && data.color !== undefined) await reloadTasks(dispatch);
     return subject;
+};
+
+// ---------- grades without a goal (oral grades, quizzes): { id, subjectId, name, kind: written | oral, grade, day } ----------
+export const fetchGrades = () => async (dispatch) => {
+    const list = await apiFetch(`${BASE}/grades`);
+    dispatch({ type: GRADES_SET, payload: list });
+    return list;
+};
+
+// id null: a new one. The subjects' means change with it, so they are read again.
+export const saveGrade = (id, data) => async (dispatch) => {
+    const grade = await apiFetch(id == null ? `${BASE}/grades` : `${BASE}/grades/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    await Promise.all([dispatch(fetchGrades()), quietly(dispatch(fetchSubjects()))]);
+    return grade;
+};
+
+export const deleteGrade = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/grades/${id}`, send('DELETE'));
+    await Promise.all([dispatch(fetchGrades()), quietly(dispatch(fetchSubjects()))]);
 };
 
 // a subject's name as the server keeps it (≤ 60 characters), and the one of mine with that name in any case
@@ -409,4 +431,5 @@ export const selectStudySettings = (state) => state.study.settings;
 export const selectExamPeriods = (state) => state.study.examPeriods;
 export const selectSemesters = (state) => state.study.semesters;
 export const selectSemesterAverage = (state) => state.study.average;
+export const selectGrades = (state) => state.study.grades;
 export const selectIsUniversity = (state) => state.study.settings?.studyMode === 'university';

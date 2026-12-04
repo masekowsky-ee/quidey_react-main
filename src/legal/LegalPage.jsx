@@ -505,11 +505,13 @@ function Privacy() {
                 widerrufen kannst.
             </p>
             <p>
-                <strong>Noten:</strong> Unter „Lernen“ kannst du für erledigte Arbeiten eine Note eintragen (Notenpunkte 0–15 oder
-                Noten 1–6, das stellst du in den Einstellungen ein). Quidey speichert die Note bei deinem Lernziel und rechnet
-                pro Fach den Durchschnitt der Klausuren und den der übrigen Arbeiten aus. Die Noten siehst nur du; sie
-                werden nicht an Anthropic oder andere weitergegeben, auch nicht an die KI-Funktionen. Mit dem Löschen des Ziels,
-                des Fachs oder deines Kontos sind sie gelöscht. Rechtsgrundlage ist dein Vertrag mit uns über die Nutzung von
+                <strong>Noten:</strong> Unter „Lernen“ kannst du für erledigte Arbeiten eine Note eintragen und in einem Fach
+                weitere Noten ohne Lernziel (z. B. mündliche Noten) mit Bezeichnung, Art (schriftlich oder mündlich) und Datum
+                (Notenpunkte 0–15 oder Noten 1–6, das stellst du in den Einstellungen ein). Quidey speichert sie bei deinem
+                Lernziel bzw. Fach und rechnet pro Fach den schriftlichen und den mündlichen Durchschnitt und daraus mit der
+                von dir gewählten Gewichtung die Fachnote aus. Die Noten siehst nur du; sie
+                werden nicht an Anthropic oder andere weitergegeben, auch nicht an die KI-Funktionen. Mit dem Löschen der Note,
+                des Ziels, des Fachs oder deines Kontos sind sie gelöscht. Rechtsgrundlage ist dein Vertrag mit uns über die Nutzung von
                 Quidey (Art. 6 Abs. 1 lit. b DSGVO); die Eingabe ist freiwillig.
             </p>
             <p>

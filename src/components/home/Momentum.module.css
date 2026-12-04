@@ -1,56 +1,75 @@
-/* Home's motivation strip (Momentum.jsx): streak, today, friends. Three panels side by side on
-   a wide screen; on a phone a row to swipe through, so the task list stays near the top. */
+/* Home's motivation strip (Momentum.jsx): the streak, then challenges and friends folded into one
+   row. Side by side on a wide screen, one under the other on a phone. */
 
 .strip{
     display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
-    gap: 1rem;
-}
-
-@media (max-width: 1099px){
-    .strip{
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .strip > :last-child{
-        grid-column: 1 / -1;
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: start;
 }
 
 @media (max-width: 720px){
     .strip{
-        grid-template-columns: none;
-        grid-auto-flow: column;
-        grid-auto-columns: min(82%, 20rem);
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        margin: 0 calc(-1 * var(--page-gutter, 1rem));
-        padding: 0 var(--page-gutter, 1rem);
-        scroll-padding: 0 var(--page-gutter, 1rem);
+        grid-template-columns: minmax(0, 1fr);
     }
+}
 
-    .strip::-webkit-scrollbar{
-        display: none;
-    }
+/* the folded row: one line (challenges · friends) with a chevron; open, the two parts under it */
+.card.more{
+    gap: 0;
+    padding-block: 0;
+}
 
-    .strip > *{
-        scroll-snap-align: start;
-    }
+.moreSummary{
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
 
-    .strip > :last-child{
-        grid-column: auto;
-    }
+.moreSummary::-webkit-details-marker{
+    display: none;
+}
+
+.moreIcon{
+    margin-left: auto;
+    flex: none;
+    color: var(--text-muted);
+    transition: transform var(--ease);
+}
+
+.more[open] .moreIcon{
+    transform: rotate(180deg);
+}
+
+.more[open]{
+    padding-bottom: 1rem;
+}
+
+.part{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--panel-edge);
+}
+
+.part + .part{
+    margin-top: 0.75rem;
 }
 
 .card{
     composes: panel from '../ui.module.css';
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.5rem;
     min-width: 0;
-    padding: 1.375rem 1.5rem 1.25rem;
+    padding: 1rem 1.125rem;
     text-align: left;
 }
 
@@ -383,6 +402,3 @@ corner-shape: round;
     padding: 0;
 }
 
-.strip.stacked > :last-child{
-    grid-column: auto;
-}

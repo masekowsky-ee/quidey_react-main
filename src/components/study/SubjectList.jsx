@@ -21,6 +21,7 @@ import ScanSheet from '../scan/ScanSheet.jsx';
 import SyllabusSheet from '../scan/SyllabusSheet.jsx';
 import HomeworkSuggestions from './HomeworkSuggestions.jsx';
 import ExamPeriods from './ExamPeriods.jsx';
+import ReportCard from './ReportCard.jsx';
 import SemesterSheet from './SemesterSheet.jsx';
 import { useStudyLoad } from './useStudyLoad.js';
 import { useAiQuota } from '../../features/ai/ai';
@@ -51,6 +52,7 @@ function SubjectRow({ subject, onArchive, onColor, tip, showCredits }) {
                 <span className={styles.meta} data-tip={tip}>
                     <span>{fill(t('studyAvgExam'), { value: formatGrade(subject.exam?.avg, language) })}</span>
                     <span>{fill(t('studyAvgOther'), { value: formatGrade(subject.other?.avg, language) })}</span>
+                    <span>{fill(t('gradeFinal'), { value: formatGrade(subject.final?.avg, language) })}</span>
                     {showCredits && subject.credits != null && <span>{fill(t('studyCreditsValue'), { n: formatGrade(subject.credits, language) })}</span>}
                 </span>
             </Link>
@@ -218,6 +220,7 @@ export default function SubjectList() {
                             {showArchived && archived.length > 0 && <ul className={styles.list}>{archived.map(s => <SubjectRow key={s.id} subject={s} onArchive={archive} onColor={recolor} showCredits={isUniversity} />)}</ul>}
                         </div>
                     )}
+                    <ReportCard subjects={active} />
                 </>
             )}
             {isUniversity && <ExamPeriods />}

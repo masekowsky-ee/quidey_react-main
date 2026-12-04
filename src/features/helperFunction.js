@@ -136,10 +136,16 @@ export function toInputDate(value) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-// Open task whose day is before today (an event is never overdue: it's done once it's over)
+// Open task whose day is before today (an event is never overdue: it's done once it's over; a
+// session of a passed goal is missed, not overdue)
 export function isOverdue(task, today = new Date()) {
     const due = parseDate(task?.due);
-    return Boolean(due && !task.done && task.kind !== 'event' && toDateOnly(due) < toDateOnly(today));
+    return Boolean(due && !task.done && task.kind !== 'event' && toDateOnly(due) < toDateOnly(today)) && !isPassedSession(task, today);
+}
+
+// An open planned study session whose goal's day is over: hidden outside Lernen, greyed in the calendar
+export function isPassedSession(task, today = new Date()) {
+    return Boolean(task?.study?.goalDue && !task.done && task.study.goalDue < toInputDate(today));
 }
 
 // A task's day as it is said: "Today", "Tomorrow", "Yesterday", the weekday within the next

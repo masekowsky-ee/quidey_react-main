@@ -511,3 +511,54 @@
     flex-direction: column;
     gap: 0.15rem;
 }
+
+/* the report card (ReportCard.jsx): one row per subject, the grades right-aligned in tabular figures */
+.reportWrap{
+    composes: panel from '../ui.module.css';
+    overflow-x: auto;
+}
+
+.report{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.report th,
+.report td{
+    padding: 0.55rem 1rem;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.report th:first-child{
+    text-align: left;
+    font-weight: 500;
+}
+
+.report thead th{
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.report tbody tr + tr,
+.report tbody tr:first-child,
+.report tfoot tr{
+    border-top: 1px solid var(--panel-edge);
+}
+
+.report a{
+    color: inherit;
+    text-decoration: none;
+}
+
+.report a:hover{
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.endedMeta{
+    color: var(--text-muted);
+}

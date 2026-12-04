@@ -1,7 +1,7 @@
 import styles from '../Calendar.module.css';
 import { useState } from 'react';
 import { useTranslation } from '../../i18n/useTranslation';
-import { formatDate, isOverdue, parseDate, sameDay } from '../../features/helperFunction';
+import { formatDate, isOverdue, isPassedSession, parseDate, sameDay } from '../../features/helperFunction';
 import { compareTasks, dateKey, monthDates, prioLevel, prioClasses } from '../../features/calendar/calendar';
 import TaskLabels from '../TaskLabels.jsx';
 import TaskMeta from '../task/TaskMeta.jsx';
@@ -26,7 +26,7 @@ function AgendaRow({ task, today, showDate, onOpenTask, onToggleDone, onSchedule
     const { t } = useTranslation();
     const event = task.kind === 'event';
     const level = event ? null : prioLevel(task.prio);
-    const classes = [styles.agendaRow, PRIO_CLASS[level], event && styles.agendaEvent, task.done && styles.agendaDone].filter(Boolean).join(' ');
+    const classes = [styles.agendaRow, PRIO_CLASS[level], event && styles.agendaEvent, task.done && styles.agendaDone, isPassedSession(task, today) && styles.missed].filter(Boolean).join(' ');
     return (
         <li className={classes} data-task-color={taskColorAttr(task)}>
             {/* an event isn't ticked off: it's done once it's over */}

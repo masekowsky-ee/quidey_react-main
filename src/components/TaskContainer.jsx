@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import styles from './TaskContainer.module.css';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import {deleteTaskAsking, deleteGroup, deleteGroupTasks, editGroup, updateTaskProps, editDisplaygroup, leaveTask, isSharedWithMe, selectTasksLoaded} from '../features/tasks/taskAction'
+import {deleteTaskAsking, deleteGroup, deleteGroupTasks, editGroup, updateTaskProps, editDisplaygroup, leaveTask, isSharedWithMe, selectTasksLoaded, selectListedTasks} from '../features/tasks/taskAction'
 import TaskColorButton from './task/TaskColorButton.jsx'
 import TaskRow from './task/TaskRow.jsx'
 import { SkeletonPanel } from './skeleton/TaskListSkeleton.jsx'
@@ -64,7 +64,7 @@ export default function TaskContainer(props){
     };
     const reportError = () => dispatch(showToast(t('friendError_generic'), 'error'));
 
-    const tasks = useSelector(state => state.task.tasks);
+    const tasks = useSelector(selectListedTasks);
     const loaded = useSelector(selectTasksLoaded);
     const groups = useSelector(state => state.task.groups);
     const groupToDisplay = useSelector(state => state.task.groupToDisplay);

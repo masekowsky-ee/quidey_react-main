@@ -5,6 +5,7 @@ import {
 } from '../../features/study/study';
 import { formatGrade } from '../../features/study/grades';
 import { useFocusOnArrival } from '../../features/layout/dragDismiss';
+import { fill } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import { FormSheet } from '../QuickAdd.jsx';
 import SheetForm from './SheetForm.jsx';
@@ -45,6 +46,8 @@ function SubjectForm({ subject, sheet, close }) {
     const pickable = semesters.filter(m => !m.archived || m.id === subject.semesterId);
     const [semesterId, setSemesterId] = useState(subject.semesterId == null ? '' : String(subject.semesterId));
     const [credits, setCredits] = useState(subject.credits == null ? '' : formatGrade(subject.credits, language));
+    // its own written share in percent; empty = the one from the settings
+    const [weight, setWeight] = useState(subject.writtenWeight == null ? '' : String(subject.writtenWeight));
     const dispatch = useDispatch();
     const nameRef = useRef(null);
     useFocusOnArrival(nameRef);
@@ -67,6 +70,12 @@ function SubjectForm({ subject, sheet, close }) {
         if (trimmed !== subject.name) change.name = trimmed;
         if ((emoji.trim() || null) !== (subject.emoji ?? null)) change.emoji = emoji.trim() || null;
         if (color !== (subject.color ?? null)) change.color = color;
+        const ownWeight = weight.trim() === '' ? null : Number(weight);
+        if (ownWeight !== null && !(/^\d+$/.test(weight.trim()) && ownWeight <= 100)) {
+            setError(t('gradeShareInvalid'));
+            return;
+        }
+        if (ownWeight !== (subject.writtenWeight ?? null)) change.writtenWeight = ownWeight;
         if (isUniversity) {
             const pickedSemester = semesterId ? Number(semesterId) : null;
             if (pickedSemester !== (subject.semesterId ?? null)) change.semesterId = pickedSemester;
@@ -111,6 +120,12 @@ function SubjectForm({ subject, sheet, close }) {
                     </label>
                 </div>
             )}
+            <label className={own.field}>
+                <span className={own.label}>{t('gradeShareLabel')}</span>
+                <input type="text" inputMode="numeric" value={weight} maxLength={3}
+                    placeholder={fill(t('gradeShareDefault'), { n: studySettings?.gradeWrittenWeight ?? 50 })}
+                    onChange={(e) => { setWeight(e.target.value); setError(null); }} />
+            </label>
             <TaskColorPicker value={color} onChange={setColor} />
         </SheetForm>
     );

@@ -265,7 +265,8 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   the time large, the timer's controls, notes folded) beside `home/DayPlan.jsx` ("Dein Tag": today's events,
   timed tasks and routines by the clock with a "Jetzt" line, focus today vs the goal); the list
   (`TaskContainer plain`: today's events left to Dein Tag, the first 6 open tasks then "N weitere zeigen", quiet
-  text buttons) beside `Momentum stacked` (Serie, Herausforderungen, Freunde); "Demnächst" at the end. Narrower:
+  text buttons) beside `Momentum stacked` (Serie, then Herausforderungen + Freunde folded into one `<details>` line,
+  open/closed in localStorage `homeMomentumOpen`); "Demnächst" at the end. Spacing is kept tight on purpose (compact Home). Narrower:
   one column in that order, the timer stays in the sheet. Testers' variants keep the layout below. Solo (`Home.jsx`):
   title row (today's date as h1, open / due today / overdue, Solo|Team switch), the motivation
   strip (`home/Momentum.jsx`: streak with the last 7 days, today's state and next milestone; today's
@@ -329,7 +330,12 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   notifications are already allowed. In the browser the running timer also stands in the tab's title ("▶ 24:13 ·
   Essay", `features/session/focusTitle.js`, `useFocusTitle` in App; worked out from `runningSince`, the beat from the
   worker `titleTick.worker.js`, since a background tab slows the page's own timers; not while the team stopwatch has it).
-- `/focus` — **Fokusraum** (`components/focus/`), three steps and nothing else in sight: the goal ("Was willst du
+- `/focus` — **Fokusraum as a workspace** (`FocusRoom.jsx`, `features/focus/workspace.js`): from 1100px up to three panes in a
+  row — Timer (goal, timer, recap), Sammlung (`CollectionPane.jsx`: pick a collection, the focused task's first, else the last,
+  localStorage `focusCollection`; tick off, "Fokussieren", open a task / note, `AddBar` from Collections.jsx) and Bearbeiten
+  (`EditorPane.jsx`: tabs, the session note first, then opened notes (`NoteEditor`) and tasks (`TaskEditor` in place));
+  panes are resized by the dividers (drag or arrow keys), moved and closed, layout in localStorage `focusLayout`, tabs in
+  `focusTabs`. Narrower: one pane at a time with a switcher, `MiniTimer` on top outside the timer view. The timer pane holds: the goal ("Was willst du
   schaffen?", serif, localStorage `focusIntent`) with a task chip (`FocusGoal.jsx`: pick own / session task, done),
   the big ring timer (`FocusTimer`, mode switch, the countdown's length), and the session's note waiting beside it
   (`SessionNotes.jsx`: nothing is made until "In dieser Sitzung notieren"; the note takes the goal as title and the
@@ -938,8 +944,17 @@ false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `feature
   `GradeSheet.jsx`, `HomeworkSuggestions.jsx`): a finished goal (`status` done) can get a grade (`PATCH /goals/:id { grade }`,
   null clears; 400 `goal_not_done` / `invalid_input`). The account's scale is `users.grade_scale` (`points` 0-15 or `marks` 1-6,
   Settings → Lernen, `PUT /settings { gradeScale }`); stored as points (marks → points = 17 - 3 × mark), answers in the scale.
-  `GET /subjects` adds `exam { avg, n }` (kind exam) and `other { avg, n }` (all else), plain means, `avg` null without
-  grades; the subject list shows "Klausuren Ø" / "Sonstige Ø", a subject page lists open work, then finished work with its grade
+  `GET /subjects` adds `exam { avg, n }` (written: exam goals + written grades) and `other { avg, n }` (oral: all other goals +
+  oral grades), plain means, `avg` null without grades, plus `final { avg }` (the two by the written share) and `writtenShare`.
+  **Grades without a goal** (migration 066 `grades`: name, kind written | oral, points, day; `GET|POST /grades`,
+  `PATCH|DELETE /grades/:id`, `GradeEntrySheet.jsx`, the subject page's "Noten" section); the written share is
+  `users.grade_written_weight` (Settings → Lernen, `gradeWrittenWeight`, default 50) or a subject's own
+  `subjects.written_weight` (`writtenWeight`, SubjectEditSheet). `ReportCard.jsx` on /study: every graded subject's written,
+  oral and subject grade and their mean. `GET /status` → `ended` (goals whose day is over in the last 14 days, still active):
+  Home's `EndedGoalCard` ("Wie lief …?": grade it / finish without / later, localStorage `studyEndedLater`).
+  **Sessions of a passed goal**: an open session task whose `study.goalDue` is before today is hidden from Home, the list
+  and the week strip (`selectListedTasks`, `isPassedSession` in helperFunction.js), greyed (`.missed`) and never overdue in
+  the calendar, and still on the Lernen pages; the subject list shows "Klausuren Ø" / "Sonstige Ø", a subject page lists open work, then finished work with its grade
   and "Note eintragen"; marking a goal done offers the sheet (skippable). Untis sync (login mode) also makes every subject
   (`subjects.untis_name`, colours: first of the eight not in use, then cycling), exam goals for exams still to come
   (`untis_exams`, one default part; one entered by hand for the same subject and day is linked, not doubled; a deleted goal
