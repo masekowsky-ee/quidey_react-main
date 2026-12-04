@@ -623,7 +623,7 @@ export default {
     adminUsagePlan_pro: 'Pro',
     adminUsageActiveToday: 'Aktiv heute',
     adminUsageActiveWeek: 'Aktiv diese Woche',
-    adminUsagePlanners: 'Planen an 4 von 7 Tagen (Ziel {goal})',
+    adminUsagePlanners: 'Planen an 4 von 7 Tagen (Ziel {goal}, alle Nutzer, Filter gelten nicht)',
     adminUsageAvgPerDay: 'Aktiv pro Tag (Schnitt)',
     adminUsageBusiestDay: 'Stärkster Tag',
     adminUsageBusiestDayOn: 'Stärkster Tag: {date}',

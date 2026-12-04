@@ -118,6 +118,7 @@ describe('admin usage tab', () => {
         await renderAdmin()
         expect(screen.getByText('Aktiv heute').previousSibling).toHaveTextContent('3')
         expect(screen.getByText('Aktiv diese Woche').previousSibling).toHaveTextContent('5')
+        expect(screen.getByText('Planen an 4 von 7 Tagen (Ziel 50, alle Nutzer, Filter gelten nicht)').previousSibling).toHaveTextContent('7')
         expect(screen.getByText('Aktiv pro Tag (Schnitt)').previousSibling).toHaveTextContent('1,5')
         expect(screen.getByText('Fokusstunden').previousSibling).toHaveTextContent('12,5')
         expect(screen.getByText('Zugestimmt').previousSibling).toHaveTextContent('12')
