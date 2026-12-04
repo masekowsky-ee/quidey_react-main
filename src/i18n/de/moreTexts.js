@@ -145,6 +145,8 @@ export default {
     tip_focusSettings_text: 'Pomodoro-Längen, Geräusche zum Konzentrieren, Lernmethoden und der Ruhemodus.',
     tip_aiExamPlan_title: 'Klausur mit KI planen',
     tip_aiExamPlan_text: 'Trag die Themen ein, die KI schätzt sie und plant die Klausur gleich in deinen Kalender. Ohne Pro dreimal im Monat.',
+    tip_studySyllabus_title: 'Themenliste scannen',
+    tip_studySyllabus_text: 'Fotografier die Themenliste deiner Prüfungen: Quidey legt die Fächer an und merkt sich die Themen für den Plan.',
     tip_aiShorten_title: 'Mit KI kürzen',
     tip_aiShorten_text: 'Passt der Plan nicht mehr bis zur Klausur, schlägt die KI kürzere Zeiten für die Themen vor. Du siehst erst den Vorschlag und entscheidest dann.',
     tip_subjectCollection_title: 'Alles zum Fach an einem Ort',

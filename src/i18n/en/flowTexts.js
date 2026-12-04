@@ -30,6 +30,8 @@ export default {
     quickAddLength: '{time} long',
     quickAddType: 'type {name}',
     quickAddAsReminder: 'Make it a reminder',
+    quickAddExam: 'Exam in {subject}',
+    quickAddExamMade: 'Exam added: {name}',
     voiceAllow: 'Allow',
     micTitle: 'Microphone',
     micHint: 'For voice input in new entries and notes. Only when you tap the microphone.',

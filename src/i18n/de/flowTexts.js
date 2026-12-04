@@ -34,6 +34,8 @@ export default {
     quickAddLength: 'Dauer {time}',
     quickAddType: 'Typ {name}',
     quickAddAsReminder: 'Als Erinnerung anlegen',
+    quickAddExam: 'Klausur in {subject}',
+    quickAddExamMade: 'Klausur eingetragen: {name}',
     voiceAllow: 'Erlauben',
     micTitle: 'Mikrofon',
     micHint: 'Für die Spracheingabe bei neuen Einträgen und in Notizen. Nur wenn du auf das Mikrofon tippst.',

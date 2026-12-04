@@ -894,6 +894,13 @@ false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `feature
   `prepareGoal` / `insertGoal`) and plans it (`applyPlan`). Quota kind `exam_plan` (migration 060,
   `takeExamPlan` / `examPlanStatus`): free 3 a month, Pro 10 a day; `GET /api/ai/quota` → `examPlan { available,
   used, max, period, resetsAt }`. Privacy: "Klausur mit KI planen" in § 5.
+  **Themenliste scannen** (SubjectList, `scan/SyllabusSheet.jsx`): `POST /api/ai/scan { wants: ['syllabus'] }` (alone, the only
+  scan open to free accounts, on the same `exam_plan` allowance) → `{ subjects: [{ name, topics }] }` (≤ 20 × 60), edited,
+  then made by name (`findSubject` / `saveSubject`, what the free plan has no room for is named); the topics wait per subject in
+  localStorage `syllabusTopics` (`goalDraft.js`) until the subject page's "Prüfung planen" opens the GoalSheet with them.
+  **Exams in quick entry**: "Mathe Klausur 12.2", "Bio Test am 3.3.", "exam maths 12 Feb" are read locally
+  (`parseQuickEntry` kind `exam`, `exam.subject`), the AI's `parse-entry` can answer kind `exam` with `subject` too;
+  saving makes a date-only exam goal in the subject of that name (`createExamEntry`, made when missing).
 - Reading a line: `POST /api/ai/parse-entry { text }` (≤ 500 chars; sends the line, today, colour names, my event
   type names) → `{ entry: { kind, name, due, time, durationMinutes, color, eventTypeId, reminders, prio }, quota }`;
   TaskForm fills its fields with it. Privacy: "Zeilen mit KI lesen" in § 5.

@@ -442,7 +442,7 @@ function Privacy() {
                 diese eine Zeile, das heutige Datum, die Namen der Farben und die Namen deiner eigenen Event-Typen.
                 Nicht übermittelt werden dein Name, Benutzername, deine E-Mail-Adresse, Nutzer-ID oder andere Daten;
                 schreib deshalb möglichst keine Angaben über andere Personen in die Zeile. Anthropic liefert einen
-                Vorschlag (Name, Tag, Uhrzeit, Dauer, Farbe, Typ, Erinnerungen) zurück, den Quidey prüft und ins
+                Vorschlag (Name, Tag, Uhrzeit, Dauer, Farbe, Typ, Erinnerungen, bei einer Klausur ihr Fach) zurück, den Quidey prüft und ins
                 Formular einträgt; gespeichert wird erst, was du dann anlegst. Die Zeile selbst speichert Quidey nicht.
                 Damit die Hilfe begrenzt bleibt, zählt der Server pro Konto und Tag, wie oft du sie benutzt hast (nur
                 die Zahl, nach einer Woche gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a
@@ -471,7 +471,11 @@ function Privacy() {
                 Quidey das Lernziel an und plant es wie jedes andere. Passt ein Plan nicht mehr bis zum Termin und tippst
                 du in der Planvorschau auf „Mit KI kürzen“, schickt der Server den Namen des Ziels, die Minuten, die bis
                 dahin frei sind, und die offenen Themen mit ihren restlichen Minuten; zurück kommen kürzere Minuten je
-                Thema, die erst gespeichert werden, wenn du „Kürzen“ tippst. Das zählt wie ein Plan. {proBuilt() ? 'Ohne Quidey Pro sind drei solche Pläne im Monat möglich, mit Pro zehn am Tag' : 'Drei solche Pläne sind im Monat möglich'};
+                Thema, die erst gespeichert werden, wenn du „Kürzen“ tippst. Mit „Themenliste scannen“ unter „Lernen“
+                schickt der Server ein PDF oder bis zu fünf Fotos deiner Themenliste an Anthropic (Fotos vorher auf deinem
+                Gerät verkleinert); zurück kommen Fächer mit ihren Themen, die du prüfst, bevor die Fächer angelegt werden.
+                Das Material speichert Quidey nicht, die Themen bleiben auf deinem Gerät, bis du die Prüfung planst.
+                Beides zählt wie ein Plan. {proBuilt() ? 'Ohne Quidey Pro sind drei solche Pläne im Monat möglich, mit Pro zehn am Tag' : 'Drei solche Pläne sind im Monat möglich'};
                 dafür zählt der Server die Pläne je Tag (nur die Zahl, nach gut einem Monat gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO durch das Tippen auf
                 „Mit KI planen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
             </p>

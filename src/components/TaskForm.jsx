@@ -24,6 +24,8 @@ import { defaultReminders, reminderLabel } from '../features/tasks/reminders';
 import { addSharedTask, selectSharedGroups, togetherErrorText } from '../features/together/togetherAction';
 import { shownSubGroup } from '../features/tasks/subGroups';
 import { addToShownCollection } from '../features/collections/collections';
+import { createExamEntry } from '../features/study/study';
+import { useStudyError } from './study/studyUi';
 
 import Icon from './icons';
 import ScanLink from './scan/ScanLink.jsx';
@@ -99,6 +101,10 @@ export default function TaskForm(props){
         ...(event && !elsewhere && !typeByHand && parsed.eventTypeId && { type: parsed.eventTypeId }),
         ...(!elsewhere && parsed.reminders.length > 0 && { reminder: parsed.reminders }),
     };
+    // "Mathe Klausur 12.2" (or the AI's reading of a line): an exam goal of that subject, made on saving
+    const [aiExam, setAiExam] = useState(null);
+    const examSubject = !elsewhere && !ignoreQuick && !kindByHand && kind === 'task'
+        ? aiExam?.subject ?? (parsed.kind === 'exam' ? parsed.exam.subject : null) : null;
     const quickKinds = Object.keys(quick);
     const saved = {
         name: quickKinds.length > 0 ? stripFound(name, parsed.found, quickKinds) : name,
@@ -113,6 +119,7 @@ export default function TaskForm(props){
     };
     const typeName = (id) => types.find(type => type.id === id)?.name;
     const quickParts = [
+        examSubject && fill(t('quickAddExam'), { subject: examSubject }),
         nameMakesEvent && t('quickAddEvent'),
         quick.due && dueText(quick.due, t),
         quick.time && (parsed.end ? fill(t('quickAddRange'), { from: quick.time, to: parsed.end }) : fill(t('quickAddAt'), { time: quick.time })),
@@ -135,6 +142,12 @@ export default function TaskForm(props){
             const entry = await readLineWithAi(text);
             setAiState(null);
             if (entry.kind === 'reminder' && onReminder) { onReminder(text); return; }
+            if (entry.kind === 'exam') {
+                draft.setName(entry.name);
+                draft.setDue(entry.due);
+                setAiExam({ subject: entry.subject });
+                return;
+            }
             draft.setName(entry.name);
             if (entry.due) draft.setDue(entry.due);
             if (entry.time) draft.setTime(entry.time);
@@ -153,11 +166,28 @@ export default function TaskForm(props){
     }
 
     const friends = useFriends();
+    const studyErrorText = useStudyError();
+
+    async function saveExam() {
+        setBusy(true);
+        try {
+            await dispatch(createExamEntry({ subject: examSubject, name: saved.name, due: saved.due }));
+            dispatch(showToast(fill(t('quickAddExamMade'), { name: saved.name }), 'success'));
+            setCreateTask(false);
+        } catch (err) {
+            dispatch(setCustomError({ bool: true, message: studyErrorText(err) }));
+            setBusy(false);
+        }
+    }
 
     async function handleSubmit(e){
         e.preventDefault();
         if (!saved.name.trim()) {
             dispatch( setCustomError({bool: true, message: t('nameTaskError') }) );
+            return;
+        }
+        if (examSubject && saved.due) {
+            await saveExam();
             return;
         }
         if (event && !saved.due) {
@@ -234,9 +264,9 @@ export default function TaskForm(props){
                 <div className={styles.nameRow}>
                     <input ref={nameRef} className={`${styles.input} ${styles.grow}`} type="text" placeholder={t(event ? 'eventName' : 'taskName')} aria-label={t(event ? 'eventName' : 'taskName')}
                         aria-describedby={quickParts.length > 0 ? 'quick-add-hint' : undefined}
-                        value={name} maxLength={200} onChange={(e) => draft.changeName(e.target.value)} />
+                        value={name} maxLength={200} onChange={(e) => { draft.changeName(e.target.value); setAiExam(null); }} />
                     {/* speaking the line instead of typing it: read the same way (features/voice/voice.js) */}
-                    <MicButton className={styles.nameMic} onText={(text) => { draft.changeName(text.slice(0, 200)); setIgnoreQuick(false); }} />
+                    <MicButton className={styles.nameMic} onText={(text) => { draft.changeName(text.slice(0, 200)); setIgnoreQuick(false); setAiExam(null); }} />
                 </div>
                 {quickParts.length > 0 &&
                     <p id="quick-add-hint" className={styles.quickHint} aria-live="polite">

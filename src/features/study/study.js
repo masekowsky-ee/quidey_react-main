@@ -115,6 +115,25 @@ export const saveSubject = (id, data) => async (dispatch) => {
     return subject;
 };
 
+// a subject's name as the server keeps it (≤ 60 characters), and the one of mine with that name in any case
+export const subjectName = (name) => name.trim().slice(0, 60);
+export const findSubject = (subjects, name) => subjects.find(s => s.name.toLowerCase() === subjectName(name).toLowerCase());
+
+// The subject of this name, else a new one: its id. Rejects like saveSubject (LIMIT_REACHED when the free plan is full).
+export const subjectByName = (name) => async (dispatch) => {
+    const same = findSubject(await dispatch(fetchSubjects()), name);
+    return same ? same.id : (await dispatch(saveSubject(null, { name: subjectName(name) }))).id;
+};
+
+// An exam from quick entry ("Mathe Klausur 12.2"): a goal of kind exam that is only its date, in the subject of
+// that name (made when there is none). Its calendar entry is a task: the list is read again.
+export const createExamEntry = ({ subject, name, due }) => async (dispatch) => {
+    const subjectId = await dispatch(subjectByName(subject));
+    const goal = await dispatch(createGoal({ subjectId, kind: 'exam', name, due, planMode: 'none', parts: [] }));
+    await reloadTasks(dispatch);
+    return goal;
+};
+
 export const deleteSubject = (id) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/subjects/${id}`, send('DELETE'));
     dispatch({ type: SUBJECT_REMOVED, payload: id });

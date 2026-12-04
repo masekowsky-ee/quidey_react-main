@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchSubjects, fetchGoals, deleteSubject, selectSubjects } from '../../features/study/study';
 import { showToast } from '../../features/toast/toast';
+import { syllabusTopicsFor, draftExamWithTopics } from '../../features/study/goalDraft';
 import { useCollections } from '../../features/collections/collections';
 import { fill } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -34,6 +35,8 @@ export default function SubjectView({ subjectId }) {
     const [grading, setGrading] = useState(null);
     const subject = subjects.find(s => s.id === subjectId);
     const workspace = useCollections({ fresh: true }).find(c => c.subjectId === subjectId);
+    // topics from a scanned syllabus wait here for their exam (goalDraft.js)
+    const syllabusTopics = syllabusTopicsFor(subjectId);
 
     useEffect(() => {
         Promise.all([dispatch(fetchSubjects()), dispatch(fetchGoals(subjectId))])
@@ -102,6 +105,11 @@ export default function SubjectView({ subjectId }) {
                     <button type="button" className={styles.btnPrimary} onClick={() => navigate({ search: '?new=goal' })}>
                         <Icon name="plus" size={16} /> {t('studyAddGoal')}
                     </button>
+                    {syllabusTopics.length > 0 && (
+                        <button type="button" className={styles.btn} onClick={() => { draftExamWithTopics(subjectId, syllabusTopics, `${subject?.name ?? ''} ${t('studyKind_exam')}`.trim().slice(0, 200)); navigate({ search: '?new=goal' }); }}>
+                            <Icon name="book" size={14} /> {fill(t('syllabusPlanExam'), { n: syllabusTopics.length })}
+                        </button>
+                    )}
                     {workspace && (
                         <Link to={`/collections/${workspace.id}`} className={styles.btn} data-tip="subject-collection">
                             <Icon name="collection" size={14} /> {t('collectionOpenPage')}

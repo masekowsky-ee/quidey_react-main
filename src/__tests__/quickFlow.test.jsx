@@ -140,6 +140,35 @@ describe('the new-task form takes over what the name says', () => {
         await create()
         expect(bodyOf('/api/tasks')).toMatchObject({ name: 'Essay morgen', due: null })
     })
+
+    it('"Mathe Klausur 12.2" becomes an exam of my subject of that name, not a task', async () => {
+        const setCreateTask = open()
+        apiFetch.mockImplementation(async (url, options) => {
+            if (url === '/api/tester/study/subjects' && !options?.method) return [{ id: 7, name: 'mathe' }]
+            if (url === '/api/tester/study/goals') return { id: 3, subjectId: 7, kind: 'exam', name: 'Mathe Klausur' }
+            return []
+        })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Mathe Klausur 12.2' } })
+        expect(screen.getByText(/Found: Exam in Mathe/)).toBeInTheDocument()
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create' })) })
+        expect(bodyOf('/api/tester/study/goals')).toEqual({ subjectId: 7, kind: 'exam', name: 'Mathe Klausur', due: '2027-02-12', planMode: 'none', parts: [] })
+        expect(bodyOf('/api/tasks')).toBeUndefined()
+        expect(bodyOf('/api/tester/study/subjects')).toBeUndefined()
+        expect(setCreateTask).toHaveBeenCalledWith(false)
+    })
+
+    it('an exam of a subject I don\'t have makes the subject first', async () => {
+        open()
+        apiFetch.mockImplementation(async (url, options) => {
+            if (url === '/api/tester/study/subjects') return options?.method ? { id: 9, name: 'Bio' } : []
+            if (url === '/api/tester/study/goals') return { id: 4, subjectId: 9, kind: 'exam', name: 'Bio Test' }
+            return []
+        })
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Bio Test am 3.3.' } })
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create' })) })
+        expect(bodyOf('/api/tester/study/subjects')).toEqual({ name: 'Bio' })
+        expect(bodyOf('/api/tester/study/goals')).toMatchObject({ subjectId: 9, name: 'Bio Test', due: '2027-03-03' })
+    })
 })
 
 describe('a toast that can be undone', () => {

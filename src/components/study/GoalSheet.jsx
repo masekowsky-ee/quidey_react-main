@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft } from '../../features/study/goalDraft';
+import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft, forgetSyllabusTopics } from '../../features/study/goalDraft';
 import {
     fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts, planExam,
     fetchExamPeriods, selectSubjects, selectStudySettings, selectExamPeriods, selectIsUniversity,
@@ -46,7 +46,12 @@ export default function GoalSheet({ subjectId = null, onClose }) {
     const [created, setCreatedState] = useState(null);
     // the sheet's close handler may be an older closure: read the goal from a ref
     const createdRef = useRef(null);
-    const setCreated = (goal) => { createdRef.current = goal; setCreatedState(goal); };
+    const setCreated = (goal) => {
+        createdRef.current = goal;
+        setCreatedState(goal);
+        // the exam a scanned syllabus waited for is made: its "Prüfung planen" goes
+        if (goal?.kind === 'exam') forgetSyllabusTopics(goal.subjectId);
+    };
     const finish = () => {
         clearGoalDraft();
         if (createdRef.current) navigate(`/study/goals/${createdRef.current.id}`);

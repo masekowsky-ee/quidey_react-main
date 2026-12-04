@@ -18,6 +18,7 @@ import { ProgressBar } from './GoalProgress.jsx';
 import { countdownText, useStudyError } from './studyUi';
 import styles from './Study.module.css';
 import ScanSheet from '../scan/ScanSheet.jsx';
+import SyllabusSheet from '../scan/SyllabusSheet.jsx';
 import HomeworkSuggestions from './HomeworkSuggestions.jsx';
 import ExamPeriods from './ExamPeriods.jsx';
 import SemesterSheet from './SemesterSheet.jsx';
@@ -75,6 +76,7 @@ export default function SubjectList() {
     const [loaded, setLoaded] = useState(false);
     const aiQuota = useAiQuota();
     const [scanning, setScanning] = useState(false);
+    const [scanningSyllabus, setScanningSyllabus] = useState(false);
     const [name, setName] = useState('');
     const [showArchived, setShowArchived] = useState(false);
     const semesters = useSelector(selectSemesters);
@@ -121,6 +123,7 @@ export default function SubjectList() {
     return (
         <div className={styles.page} data-part="study">
             {scanning && <ScanSheet onClose={() => setScanning(false)} onDone={(made) => { if (made.plan) quietly(dispatch(fetchSubjects())); }} />}
+            {scanningSyllabus && <SyllabusSheet onClose={() => setScanningSyllabus(false)} />}
             <header className={styles.head}>
                 <div>
                     <h1 className={styles.title}>{t('studyTitle')}</h1>
@@ -132,6 +135,11 @@ export default function SubjectList() {
                     {aiQuota?.available &&
                         <button type="button" className={styles.btn} onClick={() => setScanning(true)}>
                             <Icon name="brain" size={14} /> {t('scanTitle')}
+                        </button>}
+                    {/* free accounts too: it uses the exam-plan allowance */}
+                    {aiQuota?.examPlan?.available &&
+                        <button type="button" className={styles.btn} onClick={() => setScanningSyllabus(true)} data-tip="study-syllabus">
+                            <Icon name="brain" size={14} /> {t('syllabusScan')}
                         </button>}
                     <button type="button" className={styles.btn} onClick={() => navigate({ search: '?new=goal' })} data-tip="study-new-goal">
                         <Icon name="plus" size={14} /> {t('studyAddGoal')}
