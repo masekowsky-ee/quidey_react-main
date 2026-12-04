@@ -320,7 +320,7 @@ describe('counting the sessions a delete removes', () => {
 
 describe('the cards in the chat', () => {
     const QUOTA = { available: true, scan: { used: 0, max: 1 }, aiLine: { used: 0, max: 5 }, assistant: { used: 3, max: 20 }, resetsAt: '2026-11-15T23:00:00.000Z' }
-    const MAX_ON = { isPro: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
+    const MAX_ON = { isPro: true, pro: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
     const LATER = (n) => Array.from({ length: n }, (_, i) => ({ taskId: 900 + i, due: '2999-01-01', dueTime: null, done: false, focusMs: 0 }))
     let reply, fail, sessions, gate
 

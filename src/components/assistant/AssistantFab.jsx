@@ -9,10 +9,10 @@ import Icon from '../icons';
 import AssistantSheet from './AssistantSheet.jsx';
 import styles from './AssistantSheet.module.css';
 
-// The AI assistant (Quidey Max): round at the bottom left, the add button's mirror, on the same
-// pages (features/layout/addFab.js). Only for Max accounts (admins count) and testers (a few messages a day): everybody else gets
+// The AI assistant (Quidey Pro): round at the bottom left, the add button's mirror, on the same
+// pages (features/layout/addFab.js). Only for Pro accounts (admins count) and testers (a few messages a day): everybody else gets
 // nothing, no button and no pitch. Opens the chat sheet over the page. An open sheet stays until
-// it is closed, also when Max ends meanwhile (it says so there); the button is gone at once.
+// it is closed, also when Pro ends meanwhile (it says so there); the button is gone at once.
 export default function AssistantFab() {
     const { t } = useTranslation();
     const { pathname } = useLocation();

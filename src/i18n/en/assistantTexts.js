@@ -19,7 +19,7 @@ export default {
     assistantLeft: '{n} of {max} left today',
     assistantYou: 'You',
     assistantNoneLeft: "You've used today's {max} messages. New ones from {time}.",
-    assistantMaxEnded: 'Your Max plan has ended. The assistant is part of Quidey Max.',
+    assistantMaxEnded: 'Your Pro plan has ended. The assistant is part of Quidey Pro.',
     assistantFailed: "The assistant couldn't answer just now. Try again in a moment.",
     assistantTimeout: 'That took too long. Try again with a shorter question.',
     assistantUnavailable: "The assistant isn't available right now.",

@@ -187,8 +187,8 @@ describe('speak', () => {
 
 // ---------- the pages ----------
 
-const MAX_ON = { isPro: true, isTester: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
-const MAX_OFF = { isPro: true, isTester: true, max: { active: false, gift: false, until: null } }
+const MAX_ON = { isPro: true, isTester: true, pro: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
+const MAX_OFF = { isPro: true, isTester: true, pro: { active: false, gift: false, until: null } }
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const todays = () => [
     { id: 1, name: 'Mathe-Test', kind: 'event', due: todayKey(), due_time: '23:30', done: false, group_ids: [] },

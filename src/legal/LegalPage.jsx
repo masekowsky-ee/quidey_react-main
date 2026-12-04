@@ -172,7 +172,7 @@ function Privacy() {
                     In der Android-App nutze ich zusätzlich Google Analytics für Firebase, nur wenn du einwilligst (Abschnitt 3).</li>
                 <li>Schriften und alle Dateien der App werden von Quidey selbst ausgeliefert, nicht von Dritten.</li>
                 <li>Externe Dienste kommen nur zum Einsatz, wenn du sie auslöst oder einschaltest: Die optionalen
-                    KI-Schätzungen im Bereich „Lernen“{proBuilt() && ' und der optionale KI-Assistent von Quidey Max'} gehen an Anthropic
+                    KI-Schätzungen im Bereich „Lernen“{proBuilt() && ' und der optionale KI-Assistent von Quidey Pro'} gehen an Anthropic
                     (Abschnitt {privacyNo(5)}), und nur mit den Angaben, die dafür nötig sind.</li>
                 <li>Du kannst dein Konto jederzeit im Profil selbst löschen. Dabei werden deine Daten gelöscht.</li>
                 {proBuilt() && <li>Bezahlst du für Quidey Pro, läuft das über Stripe bzw. Google Play; deine Karten- oder Kontodaten
@@ -524,7 +524,7 @@ function Privacy() {
                 DSGVO durch das Tippen auf das Mikrofon.
             </p>
             {proBuilt() && <p>
-                <strong>KI-Assistent (Anthropic):</strong> Mit Quidey Max kannst du dem Assistenten schreiben oder mit ihm
+                <strong>KI-Assistent (Anthropic):</strong> Mit Quidey Pro kannst du dem Assistenten schreiben oder mit ihm
                 sprechen, damit er Fragen zu deinem Kalender beantwortet oder Einträge für dich vorbereitet. Nur wenn du
                 eine Nachricht abschickst, übermittelt der Quidey-Server an <V>{PROCESSORS.aiProvider}</V> („Anthropic“):
                 den getippten oder gesprochenen Text (die Spracherkennung, die das Gesprochene in Text umwandelt, läuft vorher
@@ -714,8 +714,8 @@ function Privacy() {
             {proBuilt() && <>
             <h2>{privacyNo(7)}. Quidey Pro (Bezahlung)</h2>
             <p>
-                Quidey ist kostenlos nutzbar. Wer die Entwicklung unterstützen möchte, kann Quidey Pro oder Quidey Max (Pro und der KI-Assistent) abonnieren
-                (Nutzungsbedingungen, Abschnitt 8). Dafür speichere ich zu deinem Konto: Stufe (Pro oder Max), Plan (monatlich oder jährlich),
+                Quidey ist kostenlos nutzbar. Wer die Entwicklung unterstützen möchte, kann Quidey Pro abonnieren
+                (Nutzungsbedingungen, Abschnitt 8). Dafür speichere ich zu deinem Konto: Plan (monatlich oder jährlich),
                 Zahlungsweg, Status, bis wann bezahlt ist, ob das Abo zum Ende gekündigt ist, wann es angelegt und
                 geändert wurde, und die Kennungen beim Zahlungsdienst (Kunden- und Abo-Nummer bei Stripe bzw. das
                 Kauf-Token von Google Play). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung
@@ -1002,13 +1002,12 @@ function Terms() {
             <h2 id="pro">8. Quidey Pro</h2>
             <p>
                 <strong>Wozu:</strong> Quidey Pro ist ein freiwilliges Abo, mit dem du die Entwicklung von Quidey
-                unterstützt. Quidey Max enthält alles aus Pro und zusätzlich den KI-Assistenten; ein laufendes Pro kannst
-                du zu Max erweitern, für Max gelten dieselben Bedingungen wie für Pro (Abschnitte 8 und 9). Pro hebt die Grenzen des kostenlosen Plans auf (Abschnitt 2) und gibt während der Beta Zugang
+                unterstützt. Pro gibt dir mehr KI: den KI-Assistenten und mehr KI-Pläne mit einem stärkeren Modell. Pro hebt die Grenzen des kostenlosen Plans auf (Abschnitt 2) und gibt während der Beta Zugang
                 zur App. Funktionen im Test bleiben Testerinnen und Testern vorbehalten. Ein Anspruch auf bestimmte
                 künftige Funktionen besteht nicht.
             </p>
             <p>
-                <strong>Preise:</strong> Quidey Pro kostet 2,99 € im Monat oder 25,00 € im Jahr, Quidey Max 5,99 € im Monat oder 49,00 € im Jahr. Das sind Endpreise; gemäß § 19 UStG wird
+                <strong>Preise:</strong> Quidey Pro kostet 3,99 € im Monat oder 33,00 € im Jahr. Das sind Endpreise; gemäß § 19 UStG wird
                 keine Umsatzsteuer berechnet. Im Voraus fällig für den jeweiligen Zeitraum.
             </p>
             <p>
@@ -1066,7 +1065,7 @@ function Terms() {
                 (Wenn du den Vertrag widerrufen willst, fülle bitte dieses Formular aus und sende es zurück.)<br />
                 – An <V>{OWNER.name}</V>, <V>{OWNER.street}</V>, <V>{OWNER.city}</V>, E-Mail: <V>{OWNER.email}</V>:<br />
                 – Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über die Erbringung der
-                folgenden Dienstleistung: Quidey Pro / Quidey Max (monatlich / jährlich)<br />
+                folgenden Dienstleistung: Quidey Pro (monatlich / jährlich)<br />
                 – Bestellt am (*)<br />
                 – Name des/der Verbraucher(s)<br />
                 – Anschrift des/der Verbraucher(s)<br />

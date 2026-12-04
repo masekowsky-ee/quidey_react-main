@@ -777,7 +777,7 @@ the theme before React loads.
   The landing page shows the free plan and the planned prices as "Geplant für nach der Beta",
   without a way to buy. Turning on: both switches, a new `LEGAL_VERSION_DATE`, the cancel link on
   the landing page (`copy.js` `legal()`), and tell users about the new terms.
-- **Quidey Pro** (supporting the development: 2,99 €/month, 25 €/year = "Spare 30 %", 10,88 €;
+- **Quidey Pro** (the one paid plan, Pro and Max merged; heavier AI use: 3,99 €/month, 33 €/year = "Spare 31 %", 14,88 €;
   Kleinunternehmer § 19 UStG, no VAT): `/pro` (`components/pro/ProPage.jsx`, reachable from the
   beta page too, menu "Quidey unterstützen" with the `heart` icon, profile card `#pro`). Texts in
   `i18n/proTexts.js` (kind: why it exists first, the free Quidey stays welcome). Web: Stripe

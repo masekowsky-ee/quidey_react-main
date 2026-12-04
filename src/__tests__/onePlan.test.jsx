@@ -6,7 +6,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import rootReducer from '../features/rootReducer'
 import { apiFetch } from '../features/api/api';
 import { SET_ACCESS, LOGIN_SUCCESS } from '../features/auth/authActionTypes'
-import { selectHasMax } from '../features/pro/pro'
+import { selectHasAssistant, selectHasMax } from '../features/pro/pro'
 import ProPage from '../components/pro/ProPage'
 import Admin from '../components/Admin'
 import ProfileView from '../components/ProfileView'
@@ -17,8 +17,8 @@ vi.mock('../features/api/api', async (importOriginal) => ({
 }))
 
 const BILLING = {
-    active: false, gift: false, until: null, tier: null, maxUntil: null, subscription: null, canManageStripe: false,
-    stripe: true, stripeMax: true, play: false, prices: { currency: 'EUR', monthly: 2.99, yearly: 25, max: { monthly: 5.99, yearly: 49 } }, playAccountId: 'a'.repeat(64),
+    active: false, gift: false, until: null, subscription: null, canManageStripe: false,
+    stripe: true, play: false, prices: { currency: 'EUR', monthly: 3.99, yearly: 33 }, playAccountId: 'a'.repeat(64),
 }
 
 function makeStore(access = {}) {
@@ -43,65 +43,59 @@ beforeEach(() => {
     localStorage.clear()
 })
 
-describe('Max: access state', () => {
-    it('is inactive by default and selectHasMax follows access.max.active', () => {
+describe('one plan: access state', () => {
+    it('selectHasMax and selectHasAssistant follow Pro; a tester has the assistant too', () => {
         const store = makeStore()
         expect(selectHasMax(store.getState())).toBe(false)
-        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } } })
+        expect(selectHasAssistant(store.getState())).toBe(false)
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, pro: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } } })
         expect(selectHasMax(store.getState())).toBe(true)
+        expect(selectHasAssistant(store.getState())).toBe(true)
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: true, pro: { active: false } } })
+        expect(selectHasMax(store.getState())).toBe(false)
+        expect(selectHasAssistant(store.getState())).toBe(true)
     })
 })
 
-describe('Max: the plans page', () => {
-    it('shows Pro and Max, each with monthly and yearly and their prices', async () => {
+describe('one plan: the plans page', () => {
+    it('shows only Pro, 3,99 € a month or 33 € a year, and says what the AI gives', async () => {
         apiFetch.mockImplementation(async (url) => (url === '/api/billing' ? BILLING : {}))
         await act(async () => { renderPro(makeStore()) })
+        expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
         const pro = screen.getByRole('radiogroup', { name: 'Pro' })
-        const max = screen.getByRole('radiogroup', { name: 'Max' })
-        expect(within(pro).getByRole('radio', { name: /Monatlich/ })).toHaveTextContent('2,99')
-        expect(within(pro).getByRole('radio', { name: /Jährlich/ })).toHaveTextContent('25')
-        expect(within(max).getByRole('radio', { name: /Monatlich/ })).toHaveTextContent('5,99')
-        expect(within(max).getByRole('radio', { name: /Jährlich/ })).toHaveTextContent('49')
+        expect(within(pro).getByRole('radio', { name: /Monatlich/ })).toHaveTextContent('3,99')
+        expect(within(pro).getByRole('radio', { name: /Jährlich/ })).toHaveTextContent('33,00')
+        expect(screen.getByText(/KI-Assistent: bis zu 20 Nachrichten am Tag/)).toBeInTheDocument()
+        expect(screen.getByText(/10-mal am Tag mit dem besseren KI-Modell/)).toBeInTheDocument()
+        expect(screen.queryByText(/\bMax\b/)).not.toBeInTheDocument()
     })
 
-    it('choosing Max yearly posts { tier: max, plan: yearly }', async () => {
+    it('choosing yearly posts { plan: yearly } and no tier', async () => {
         const assign = vi.fn()
         Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, assign } })
         apiFetch.mockImplementation(async (url) => {
             if (url === '/api/billing') return BILLING
-            if (url === '/api/billing/checkout') return { url: 'https://checkout.stripe.com/c/pay/m' }
+            if (url === '/api/billing/checkout') return { url: 'https://checkout.stripe.com/c/pay/p' }
             return {}
         })
         await act(async () => { renderPro(makeStore()) })
-        fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Max' })).getByRole('radio', { name: /Jährlich/ }))
+        fireEvent.click(screen.getByRole('radio', { name: /Jährlich/ }))
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Weiter zur Bezahlung/ })) })
         const [, options] = apiFetch.mock.calls.find(([url]) => url === '/api/billing/checkout')
-        expect(JSON.parse(options.body)).toMatchObject({ tier: 'max', plan: 'yearly' })
-        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/m')
+        expect(JSON.parse(options.body)).toEqual({ plan: 'yearly', language: 'de' })
+        expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/p')
     })
 
-    it('a Pro subscriber sees "Auf Max upgraden" and the upgrade posts tier max', async () => {
-        const proSub = { ...BILLING, active: true, tier: 'pro', canManageStripe: true, subscription: { provider: 'stripe', tier: 'pro', plan: 'yearly', status: 'active', periodEnd: '2027-11-01T10:00:00Z', cancelAtPeriodEnd: false } }
-        apiFetch.mockImplementation(async (url) => {
-            if (url === '/api/billing') return proSub
-            if (url === '/api/billing/checkout') return { upgraded: true }
-            return {}
-        })
+    it('a subscriber sees Pro and the plan, and no upgrade offer', async () => {
+        const sub = { ...BILLING, active: true, canManageStripe: true, subscription: { provider: 'stripe', tier: 'pro', plan: 'yearly', status: 'active', periodEnd: '2027-11-01T10:00:00Z', cancelAtPeriodEnd: false } }
+        apiFetch.mockImplementation(async (url) => (url === '/api/billing' ? sub : {}))
         await act(async () => { renderPro(makeStore({ pro: { active: true } })) })
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Auf Max upgraden/ })) })
-        const [, options] = apiFetch.mock.calls.find(([url]) => url === '/api/billing/checkout')
-        expect(JSON.parse(options.body)).toMatchObject({ tier: 'max', plan: 'yearly' })
-    })
-
-    it('a Max subscriber gets no upgrade offer', async () => {
-        const maxSub = { ...BILLING, active: true, tier: 'max', subscription: { provider: 'stripe', tier: 'max', plan: 'monthly', status: 'active', periodEnd: '2027-11-01T10:00:00Z', cancelAtPeriodEnd: false } }
-        apiFetch.mockImplementation(async (url) => (url === '/api/billing' ? maxSub : {}))
-        await act(async () => { renderPro(makeStore({ pro: { active: true }, max: { active: true } })) })
-        expect(screen.queryByRole('button', { name: /Auf Max upgraden/ })).not.toBeInTheDocument()
+        expect(screen.getByText('Pro · Jährlich')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /upgraden/ })).not.toBeInTheDocument()
     })
 })
 
-describe('Max: admin toggle', () => {
+describe('the old Max gift: admin toggle', () => {
     it('sends { isMax: true }', async () => {
         const user = { id: 3, username: 'u2', displayName: 'user two', email: 'b@x.de', createdAt: '2026-10-02T10:00:00Z', isPro: false, isMax: false, isAdmin: false, isTester: false, request: null }
         const calls = []
@@ -133,7 +127,7 @@ describe('Max: admin toggle', () => {
     })
 })
 
-describe('Max: admins are not shown supporter texts', () => {
+describe('admins are not shown supporter texts', () => {
     const renderProfile = async (access) => {
         vi.stubEnv('VITE_PRO', 'on')
         apiFetch.mockImplementation(async (url) => (url === '/api/friends' ? [] : {}))
@@ -157,13 +151,13 @@ describe('Max: admins are not shown supporter texts', () => {
     })
 })
 
-describe('Max: checkout refused as already subscribed', () => {
+describe('checkout refused as already subscribed', () => {
     const alreadySubscribed = Object.assign(new Error('x'), { status: 409, code: 'ALREADY_SUBSCRIBED' })
 
     it('buying reloads billing and access and shows no generic error', async () => {
         let billingCalls = 0
         apiFetch.mockImplementation(async (url) => {
-            if (url === '/api/billing') { billingCalls += 1; return billingCalls > 1 ? { ...BILLING, active: true, tier: 'pro' } : BILLING }
+            if (url === '/api/billing') { billingCalls += 1; return billingCalls > 1 ? { ...BILLING, active: true } : BILLING }
             if (url === '/api/billing/checkout') throw alreadySubscribed
             if (url === '/api/me') return { isPro: true, pro: { active: true } }
             return {}
@@ -176,47 +170,4 @@ describe('Max: checkout refused as already subscribed', () => {
         expect(screen.getByText('Danke, dass du Quidey unterstützt!')).toBeInTheDocument()
     })
 
-    it('upgrading reloads billing and access too', async () => {
-        const proSub = { ...BILLING, active: true, tier: 'pro', subscription: { provider: 'stripe', tier: 'pro', plan: 'yearly', status: 'active', periodEnd: '2027-11-01T10:00:00Z', cancelAtPeriodEnd: false } }
-        let billingCalls = 0
-        apiFetch.mockImplementation(async (url) => {
-            if (url === '/api/billing') { billingCalls += 1; return billingCalls > 1 ? { ...proSub, tier: 'max' } : proSub }
-            if (url === '/api/billing/checkout') throw alreadySubscribed
-            if (url === '/api/me') return { isPro: true, pro: { active: true }, max: { active: true } }
-            return {}
-        })
-        await act(async () => { renderPro(makeStore({ pro: { active: true } })) })
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Auf Max upgraden/ })) })
-        expect(billingCalls).toBe(2)
-        expect(apiFetch.mock.calls.some(([url]) => url === '/api/me')).toBe(true)
-        expect(screen.queryByRole('button', { name: /Auf Max upgraden/ })).not.toBeInTheDocument()
-    })
-})
-
-describe('Max: a Stripe Pro waiting for its payment', () => {
-    const proSub = { ...BILLING, active: true, tier: 'pro', subscription: { provider: 'stripe', tier: 'pro', plan: 'monthly', status: 'past_due', periodEnd: '2027-11-01T10:00:00Z', cancelAtPeriodEnd: false } }
-
-    it('shows the portal hint instead of the upgrade button', async () => {
-        apiFetch.mockImplementation(async (url) => (url === '/api/billing' ? { ...proSub, paymentPastDue: true } : {}))
-        await act(async () => { renderPro(makeStore({ pro: { active: true } })) })
-        expect(screen.queryByRole('button', { name: /Auf Max upgraden/ })).not.toBeInTheDocument()
-        expect(screen.getByText(/Bitte zuerst die Zahlung im Kundenportal klären/)).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: /verwalten/i })).toBeInTheDocument()
-    })
-
-    it('a 409 PAYMENT_PAST_DUE on upgrading shows the same hint, no generic error', async () => {
-        let billingCalls = 0
-        apiFetch.mockImplementation(async (url) => {
-            if (url === '/api/billing') { billingCalls += 1; return billingCalls > 1 ? { ...proSub, paymentPastDue: true } : { ...proSub, subscription: { ...proSub.subscription, status: 'active' }, paymentPastDue: false } }
-            if (url === '/api/billing/checkout') throw Object.assign(new Error('x'), { status: 409, code: 'PAYMENT_PAST_DUE' })
-            return {}
-        })
-        await act(async () => { renderPro(makeStore({ pro: { active: true } })) })
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Auf Max upgraden/ })) })
-        expect(screen.getAllByText(/Bitte zuerst die Zahlung im Kundenportal klären/).length).toBeGreaterThan(0)
-        expect(screen.queryByText(/nicht geklappt/)).not.toBeInTheDocument()
-        // the page is read again, so the stale button goes
-        expect(billingCalls).toBe(2)
-        expect(screen.queryByRole('button', { name: /Auf Max upgraden/ })).not.toBeInTheDocument()
-    })
 })

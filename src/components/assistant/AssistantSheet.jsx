@@ -1,4 +1,4 @@
-// The AI assistant's chat (Quidey Max), over whatever page is open: a darker backdrop, a sheet with
+// The AI assistant's chat (Quidey Pro), over whatever page is open: a darker backdrop, a sheet with
 // the conversation, a text field, the microphone, "read answers aloud" and a close button.
 // Requests: features/assistant/assistantApi.js; what is proposed: features/assistant/applyAction.js.
 //

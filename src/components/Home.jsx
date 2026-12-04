@@ -233,7 +233,7 @@ export default function Home(){
                     {uiVariant === 'lesesaal' && <Seats />}
                 </aside>
             </div>
-            {/* folded in the bottom left (the add button, from App, is in the bottom right); Max accounts have
+            {/* folded in the bottom left (the add button, from App, is in the bottom right); Pro accounts have
                 the assistant's button there instead, and the Fokusraum and the focus sheet for the timer */}
             {!desktop && !hasMax && timerPanel}
         </div>

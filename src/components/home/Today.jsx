@@ -90,7 +90,7 @@ function RoutinesToday() {
     );
 }
 
-// Quidey Max: today's schedule read aloud; a second tap (or leaving the page) stops it
+// Quidey Pro: today's schedule read aloud; a second tap (or leaving the page) stops it
 function ReadoutButton({ tasks }) {
     const { t, language } = useTranslation();
     const [speaking, setSpeaking] = useState(false);

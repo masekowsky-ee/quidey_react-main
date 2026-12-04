@@ -1,4 +1,4 @@
-// Speech OUTPUT (Quidey Max): the device's own speech synthesis reads text aloud (the assistant's
+// Speech OUTPUT (Quidey Pro): the device's own speech synthesis reads text aloud (the assistant's
 // answers, Home's "Vorlesen"). Input is voice.js; the language is the same, speechLang(language).
 //
 // speechOutputSupport() → boolean

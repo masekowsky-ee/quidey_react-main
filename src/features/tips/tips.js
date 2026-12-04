@@ -36,7 +36,7 @@ export const TIPS = [
     // shows itself the first time the app goes offline (the line it points at is only there then)
     { id: 'offline', page: anyPage, target: '[data-tip="offline"]' },
     { id: 'add', page: (p) => p === '/', target: '[data-part="add-fab"]' },
-    // Quidey Max only: without Max there is no button, so the tip waits
+    // Quidey Pro only: without Pro (or tester) there is no button, so the tip waits
     { id: 'assistant', page: (p) => p === '/', target: '[data-part="assistant-fab"]' },
     { id: 'focus', page: (p) => p === '/', target: '[data-part="home-focus"], [data-part="focus"]' },
     { id: 'list', page: (p) => p === '/', target: '[data-part="home-list"], [data-part="task-list"]' },

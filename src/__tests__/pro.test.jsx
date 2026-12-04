@@ -17,7 +17,7 @@ vi.mock('../features/api/api', async (importOriginal) => ({
     apiFetch: vi.fn(),
 }))
 
-const BILLING = { active: false, gift: false, until: null, subscription: null, canManageStripe: false, stripe: true, play: false, prices: { currency: 'EUR', monthly: 2.99, yearly: 25 }, playAccountId: 'a'.repeat(64) }
+const BILLING = { active: false, gift: false, until: null, subscription: null, canManageStripe: false, stripe: true, play: false, prices: { currency: 'EUR', monthly: 3.99, yearly: 33 }, playAccountId: 'a'.repeat(64) }
 
 function Where() {
     const location = useLocation()
@@ -49,8 +49,8 @@ describe('Quidey Pro: the page', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Quidey unterstützen' })).toBeInTheDocument()
         expect(screen.getByText(/Quidey Pro gibt es aus genau einem Grund/)).toBeInTheDocument()
         expect(screen.getByText(/du bist hier genauso willkommen/)).toBeInTheDocument()
-        expect(screen.getByText('Spare 30 %')).toBeInTheDocument()
-        expect(screen.getByText(/10,88 € weniger als zwölf Monate einzeln/)).toBeInTheDocument()
+        expect(screen.getByText('Spare 31 %')).toBeInTheDocument()
+        expect(screen.getByText(/14,88 € weniger als zwölf Monate einzeln/)).toBeInTheDocument()
         expect(screen.getByRole('radio', { name: /Jährlich/ })).toHaveAttribute('aria-checked', 'true')
         expect(screen.getByText(/§ 19 UStG/)).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Verträge hier kündigen' })).toHaveAttribute('href', '/kuendigen')
@@ -68,7 +68,7 @@ describe('Quidey Pro: the page', () => {
         fireEvent.click(screen.getByRole('radio', { name: /Monatlich/ }))
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Weiter zur Bezahlung/ })) })
         const [, options] = apiFetch.mock.calls.find(([url]) => url === '/api/billing/checkout')
-        expect(JSON.parse(options.body)).toEqual({ tier: 'pro', plan: 'monthly', language: 'de' })
+        expect(JSON.parse(options.body)).toEqual({ plan: 'monthly', language: 'de' })
         expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/x')
     })
 
