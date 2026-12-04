@@ -152,6 +152,8 @@ export default {
     tip_studyGrades_text: 'Enter a grade for finished work. Quidey works out the average of the exams and of all other work per subject.',
     tip_studySemesters_title: 'Semesters',
     tip_studySemesters_text: 'Sort your subjects into semesters and enter their credits. Quidey works out your weighted average from them. Archive a semester and its subjects go with it.',
+    tip_icalTimetable_title: 'Course timetable',
+    tip_icalTimetable_text: "Paste your timetable's iCal link from the university portal. Your lectures then show in the calendar.",
     tip_homeworkSuggestions_title: 'Homework from Untis',
     tip_homeworkSuggestions_text: 'Quidey suggests your homework here. Take it as a task, optionally with a working time.',
     tip_studySubject_title: 'Your subjects',

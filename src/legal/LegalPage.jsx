@@ -490,6 +490,17 @@ function Privacy() {
                 deine Schule das erlaubt.
             </p>
             <p>
+                <strong>Vorlesungsplan per iCal-Link:</strong> Im Studium kannst du unter Einstellungen → Planen den iCal-Link
+                deines Stundenplans aus dem Portal deiner Hochschule einfügen. Der Quidey-Server ruft die Datei unter diesem
+                Link ab und speichert den Link, wann zuletzt abgerufen wurde und ob das geklappt hat, und die Termine von
+                30 Tagen zurück bis 180 Tage voraus: Anfang, Ende, Titel und Ort. Abgerufen wird beim Einfügen, wenn du
+                „Jetzt aktualisieren“ tippst und höchstens einmal am Tag, wenn du den Kalender öffnest; dabei sieht der
+                Anbieter des Links die Adresse des Quidey-Servers, nicht deine. Die Daten siehst nur du. „Entfernen“ löscht
+                den Link und alle gespeicherten Termine sofort, ebenso das Löschen deines Kontos. Rechtsgrundlage ist deine
+                Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die du mit dem Einfügen erteilst und mit „Entfernen“ jederzeit
+                widerrufen kannst.
+            </p>
+            <p>
                 <strong>Noten:</strong> Unter „Lernen“ kannst du für erledigte Arbeiten eine Note eintragen (Notenpunkte 0–15 oder
                 Noten 1–6, das stellst du in den Einstellungen ein). Quidey speichert die Note bei deinem Lernziel und rechnet
                 pro Fach den Durchschnitt der Klausuren und den der übrigen Arbeiten aus. Die Noten siehst nur du; sie

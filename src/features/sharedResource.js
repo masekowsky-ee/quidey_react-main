@@ -4,7 +4,7 @@ import { createExternalStore } from './externalStore';
 // Something fetched once while the app runs and shared by everyone who shows it (the AI's
 // allowance, the Untis connection). get() is null until it is known (or when the server couldn't
 // be asked); the first load() asks, later ones reuse the answer; refresh() asks again; forget()
-// drops it (sign-out). useValue() loads on first use and follows changes.
+// drops it (sign-out). useValue() loads on first use and follows changes; useValue(false) only follows.
 //
 // retryEmpty: an empty (null) answer isn't kept as an answer, the next one who needs it asks again.
 export function sharedResource(fetcher, { retryEmpty = false } = {}) {
@@ -42,8 +42,8 @@ export function sharedResource(fetcher, { retryEmpty = false } = {}) {
             if (loaded) loading = next ? Promise.resolve(next) : null;
             setValue(next);
         },
-        useValue() {
-            useEffect(() => { load(); }, []);
+        useValue(enabled = true) {
+            useEffect(() => { if (enabled) load(); }, [enabled]);
             return store.use();
         },
     };

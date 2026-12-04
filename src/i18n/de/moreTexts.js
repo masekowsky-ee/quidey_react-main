@@ -155,6 +155,8 @@ export default {
     tip_studyGrades_text: 'Trag bei erledigten Arbeiten eine Note ein. Quidey rechnet pro Fach den Schnitt der Klausuren und den der übrigen Arbeiten aus.',
     tip_studySemesters_title: 'Semester',
     tip_studySemesters_text: 'Ordne deine Fächer Semestern zu und trag die Credits ein. Quidey rechnet daraus deinen gewichteten Notenschnitt. Archivierst du ein Semester, wandern seine Fächer mit.',
+    tip_icalTimetable_title: 'Vorlesungsplan',
+    tip_icalTimetable_text: 'Füg den iCal-Link deines Stundenplans aus dem Uni-Portal ein. Deine Vorlesungen erscheinen dann im Kalender.',
     tip_homeworkSuggestions_title: 'Hausaufgaben aus Untis',
     tip_homeworkSuggestions_text: 'Hier schlägt Quidey dir deine Hausaufgaben vor. Übernimm sie als Aufgabe, optional mit Bearbeitungszeit.',
     tip_studySubject_title: 'Deine Fächer',

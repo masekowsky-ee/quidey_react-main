@@ -20,6 +20,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useHashTarget } from '../features/layout/hashTarget';
 import { fetchStudySettings, selectStudySettings, selectIsUniversity } from '../features/study/study';
 import UntisSettings from './untis/UntisSettings.jsx';
+import IcalSettings from './ical/IcalSettings.jsx';
 import MicrophoneSettings from './voice/MicrophoneSettings.jsx';
 import TesterOnly from './TesterOnly.jsx';
 import { isNativeApp } from '../features/native/native';
@@ -48,7 +49,7 @@ const THEME_OPTIONS = [
 // lead to the first section of what they held.
 const GROUPS = [
     { key: 'look', sections: [['language', 'settingsLanguageTitle'], ['appearance', 'appearance']] },
-    { key: 'plan', sections: [['start', 'settingsStartTitle'], ['timer', 'sessionSettings'], ['event-types', 'eventTypes'], ['untis', 'untisSettingsTitle'], ['study', 'studySettingsTitle']] },
+    { key: 'plan', sections: [['start', 'settingsStartTitle'], ['timer', 'sessionSettings'], ['event-types', 'eventTypes'], ['untis', 'untisSettingsTitle'], ['ical', 'icalSettingsTitle'], ['study', 'studySettingsTitle']] },
     { key: 'app', sections: [['notifications', 'pushTitle'], ['microphone', 'micTitle'], ['tour', 'tutorial'], ['alarms', 'reminderAlarmSetting'], ['privacy', 'privacySetting'], ['analytics', 'analyticsSetting'], ['android', 'androidApp'], ['install', 'installApp']] },
 ];
 const LEGACY_AREAS = { look: 'language', plan: 'start', app: 'notifications' };
@@ -336,7 +337,7 @@ export default function Settings(){
         if (!studyLoaded) dispatch(fetchStudySettings()).catch(() => {});
     }, [studyLoaded, dispatch]);
 
-    const there = { untis: !isUniversity, alarms: isNativeApp(), analytics: analytics.available, android: Boolean(apk), install: installState !== 'unavailable' };
+    const there = { untis: !isUniversity, ical: isUniversity, alarms: isNativeApp(), analytics: analytics.available, android: Boolean(apk), install: installState !== 'unavailable' };
     const groups = GROUPS.map(group => ({ ...group, sections: group.sections.filter(([id]) => there[id] ?? true) }));
     const ids = groups.flatMap(group => group.sections.map(([id]) => id));
     const idsKey = ids.join();
@@ -501,6 +502,11 @@ export default function Settings(){
                     {!isUniversity &&
                         <SettingSection id="untis" title={t('untisSettingsTitle')} description={t('untisSettingsHint')}>
                             <UntisSettings />
+                        </SettingSection>}
+
+                    {isUniversity &&
+                        <SettingSection id="ical" title={t('icalSettingsTitle')} description={t('icalSettingsHint')}>
+                            <IcalSettings />
                         </SettingSection>}
 
                     <SettingSection id="study" title={t('studySettingsTitle')} description={t('studySettingsHint')}>
