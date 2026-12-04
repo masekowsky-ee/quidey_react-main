@@ -464,3 +464,11 @@ button.sessionMain:focus-visible{
     min-height: 2.75rem;
   }
 }
+
+/* "Mit KI kürzen" under a goal's shortfall, and the AI's proposal */
+.shorten{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+}

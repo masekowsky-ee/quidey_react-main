@@ -22,7 +22,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers
+let periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers, shortenAnswers
 const part = (id, name, extra = {}) => ({ id, name, position: id, estimateMinutes: 120, estimateSource: 'default', role: 'part', doneAt: null, credit: 0, remaining: 120, ...extra })
 const newGoal = () => ({
     id: 20, subjectId: 1, kind: 'exam', name: 'Klausur Analysis', due: inDays(10), dueTime: null, planMode: 'days', status: 'active',
@@ -68,6 +68,7 @@ beforeEach(() => {
     goalSessions = []
     aiQuota = null
     planExamAnswers = []
+    shortenAnswers = []
     forgetAiQuota()
     apiFetch.mockImplementation(async (url, options = {}) => {
         const method = options.method ?? 'GET'
@@ -91,6 +92,11 @@ beforeEach(() => {
             const answer = planExamAnswers.shift()
             if (answer instanceof Error) throw answer
             return { goal: newGoal(), planned: answer !== 'unplanned', examPlan: aiQuota?.examPlan }
+        }
+        if (url === '/api/ai/goals/20/shorten') {
+            const answer = shortenAnswers.shift()
+            if (answer instanceof Error) throw answer
+            return { proposal: answer, examPlan: aiQuota?.examPlan }
         }
         if (url === `${BASE}/estimate`) {
             return body.ai
@@ -590,6 +596,54 @@ describe('plan preview', () => {
         fireEvent.click(await within(dialog).findByRole('button', { name: 'Übernehmen' }))
         await waitFor(() => expect(screen.queryByText('Noch keine Lernsitzungen geplant.')).toBeNull())
         expect(screen.getByText('45 Min.')).toBeTruthy()
+    })
+
+    it('a goal that does not fit: Mit KI kürzen shows the proposal; Abbrechen writes nothing, Kürzen saves the estimates and shows the new plan', async () => {
+        aiQuota = { available: false, examPlan: { available: true, used: 0, max: 3, period: 'month', resetsAt: null } }
+        const proposal = { goalId: 20, shortfall: 180, availableMinutes: 120, parts: [
+            { id: 200, name: 'Grenzwerte', estimateMinutes: 120, remaining: 120, newEstimateMinutes: 60, newRemaining: 60 },
+            { id: 201, name: 'Ableitungen', estimateMinutes: 120, remaining: 120, newEstimateMinutes: 90, newRemaining: 90 },
+        ] }
+        shortenAnswers = [proposal, proposal]
+        open('/study/goals/20?replan=1')
+        const dialog = await screen.findByRole('dialog')
+        const first = await within(dialog).findByRole('group', { name: 'Klausur Analysis' })
+        expect(within(dialog).getByRole('group', { name: 'Abgabe Übung' }).textContent).not.toMatch(/Mit KI kürzen/)
+        expect(await within(first).findByText('Noch 3 von 3 KI-Plänen diesen Monat')).toBeTruthy()
+
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Vorschlag der KI')).toBeTruthy()
+        expect(within(first).getByText('120 → 60 Min.')).toBeTruthy()
+        fireEvent.click(within(first).getByRole('button', { name: 'Abbrechen' }))
+        expect(within(first).queryByText('Vorschlag der KI')).toBeNull()
+
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        await within(first).findByText('Vorschlag der KI')
+        expect(apiFetch.mock.calls.filter(([url]) => url.startsWith(`${BASE}/parts/`))).toHaveLength(0)
+        previews = [previewOf({ inputHash: 'd'.repeat(64), shortfall: { 20: 0, 11: 0 } })]
+        fireEvent.click(within(first).getByRole('button', { name: 'Kürzen' }))
+        await waitFor(() => expect(within(dialog).queryByText(/Es fehlen/)).toBeNull())
+        expect(bodyOf(calls(`${BASE}/parts/200`, 'PATCH')[0])).toEqual({ estimateMinutes: 60 })
+        expect(bodyOf(calls(`${BASE}/parts/201`, 'PATCH')[0])).toEqual({ estimateMinutes: 90 })
+        expect(calls(`${BASE}/replan`, 'POST')).toHaveLength(0)
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Übernehmen' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        expect(bodyOf(calls(`${BASE}/replan`, 'POST')[0])).toEqual({ inputHash: 'd'.repeat(64) })
+    })
+
+    it('Mit KI kürzen: a failed AI says so, nothing left this month disables the button', async () => {
+        aiQuota = { available: false, examPlan: { available: true, used: 2, max: 3, period: 'month', resetsAt: null } }
+        shortenAnswers = [Object.assign(new Error('ai'), { status: 502, code: 'AI_FAILED' })]
+        open('/study/goals/20?replan=1')
+        const dialog = await screen.findByRole('dialog')
+        const first = await within(dialog).findByRole('group', { name: 'Klausur Analysis' })
+        fireEvent.click(await within(first).findByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Die KI konnte gerade nicht kürzen. Versuch es noch mal.')).toBeTruthy()
+        aiQuota.examPlan.used = 3
+        shortenAnswers = [Object.assign(new Error('quota'), { status: 429, code: 'QUOTA_REACHED' })]
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Diesen Monat keine KI-Pläne mehr.')).toBeTruthy()
+        expect(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }).disabled).toBe(true)
     })
 
     it('a shortfall with nothing to change shows only the banner and close', async () => {

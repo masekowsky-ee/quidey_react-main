@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPlanPreview, applyPlan, selectPlanPreview, formatHours } from '../../features/study/study';
+import { fetchPlanPreview, applyPlan, selectPlanPreview, formatHours, shortenPlan, applyShortening } from '../../features/study/study';
+import { useAiQuota, left } from '../../features/ai/ai';
 import { fill, parseDate, mondayIndex, toInputDate } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import { FormSheet } from '../QuickAdd.jsx';
@@ -9,6 +10,8 @@ import Icon from '../icons.jsx';
 import { Bone, Skeleton } from '../skeleton/Skeleton.jsx';
 import GoalShape from './GoalShape.jsx';
 import { useStudyError } from './studyUi';
+import { quietly } from '../../features/api/quietly';
+import { hhmm } from '../../features/calendar/calendar';
 import styles from './Study.module.css';
 import own from './GoalSheet.module.css';
 
@@ -115,6 +118,69 @@ function SessionRow({ session, moved, day, open, onToggle, onMove, onReset }) {
     );
 }
 
+// "Mit KI kürzen" under a goal's shortfall: the AI's proposal (shorter remaining minutes per topic)
+// is shown first; Kürzen saves the estimates and computes the preview again, Übernehmen then replans.
+// Uses one AI plan of the allowance (free a few a month, Pro a few a day).
+function ShortenWithAi({ goalId }) {
+    const { t } = useTranslation();
+    const dispatch = useDispatch();
+    const errorText = useStudyError();
+    const examPlan = useAiQuota()?.examPlan;
+    const [proposal, setProposal] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+    if (!examPlan?.available) return null;
+    const plansLeft = left(examPlan);
+
+    const run = async (job) => {
+        setBusy(true);
+        setError(null);
+        try {
+            await job();
+        } catch (err) {
+            if (err.code === 'FITS') quietly(dispatch(fetchPlanPreview()));
+            // QUOTA_REACHED: the allowance is read again and the line below says so
+            else if (err.code !== 'QUOTA_REACHED') setError(String(err.code).startsWith('AI_') ? t('studyAiShortenFailed') : errorText(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const ask = () => run(async () => setProposal(await dispatch(shortenPlan(goalId))));
+    const confirm = () => run(async () => { await dispatch(applyShortening(proposal)); setProposal(null); });
+
+    if (proposal) {
+        return (
+            <div className={own.shorten}>
+                <p className={own.droppedTitle}>{t('studyAiShortenTitle')}</p>
+                <ul className={own.droppedList}>
+                    {proposal.parts.map(part => (
+                        <li key={part.id}>
+                            <span className={own.droppedName}>{part.name}</span>
+                            <span className={own.droppedWhen}>{part.remaining} → {part.newRemaining} {t('studyMinutes')}</span>
+                        </li>
+                    ))}
+                </ul>
+                {error && <p className={own.error} role="alert">{error}</p>}
+                <div className={styles.actions}>
+                    <button type="button" className={styles.btn} disabled={busy} onClick={() => setProposal(null)}>{t('studyCancel')}</button>
+                    <button type="button" className={styles.btn} disabled={busy} onClick={confirm}>{t('studyAiShortenApply')}</button>
+                </div>
+            </div>
+        );
+    }
+    return (
+        <div className={own.shorten}>
+            <button type="button" className={styles.btn} data-tip="ai-shorten" disabled={busy || plansLeft === 0} onClick={ask}>{t('studyAiShorten')}</button>
+            <p className={own.hint} role="status">
+                {plansLeft > 0
+                    ? fill(t(`studyAiPlanLeft_${examPlan.period}`), { n: plansLeft, max: examPlan.max })
+                    : fill(t(`studyAiPlanNoneLeft_${examPlan.period}`), { time: examPlan.resetsAt ? hhmm(new Date(examPlan.resetsAt)) : '0:00' })}
+            </p>
+            {error && <p className={own.error} role="alert">{error}</p>}
+        </div>
+    );
+}
+
 // One goal's plan as an agenda: a day column (weekday, the date large) beside that day's sessions.
 // Sessions moved here stand on their new day. Sessions that go away are listed at the end.
 // open: { key, day } of the session being moved: it stays under the day it had when it was opened
@@ -145,6 +211,7 @@ function GoalAgenda({ group, missing, kind, shape, color, showSummary, moves, se
             {missing > 0 && (
                 <p className={own.banner} role="status">{fill(t(`studyShortfall_${kind}`), { hours: formatHours(missing, language) })}</p>
             )}
+            {missing > 0 && <ShortenWithAi goalId={group.goalId} />}
             {days.length > 0 && (
                 <ol className={own.agenda}>
                     {days.map(day => {

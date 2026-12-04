@@ -142,6 +142,8 @@ export default {
     tip_focusSettings_text: 'Pomodoro lengths, sounds to focus, study methods and calm mode.',
     tip_aiExamPlan_title: 'Plan an exam with AI',
     tip_aiExamPlan_text: 'Enter the topics; the AI estimates them and plans the exam into your calendar right away. Three times a month without Pro.',
+    tip_aiShorten_title: 'Shorten with AI',
+    tip_aiShorten_text: "When the plan no longer fits before the exam, the AI suggests shorter times for the topics. You see the suggestion first, then decide.",
     tip_subjectCollection_title: 'Everything for the subject in one place',
     tip_subjectCollection_text: 'Every subject has its collection: exams, planned study and anything you put in yourself.',
     tip_studyGoal_title: 'Add a study goal',

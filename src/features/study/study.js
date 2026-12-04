@@ -281,6 +281,24 @@ export const applyPlan = (inputHash, moves = []) => async (dispatch, getState) =
     return { ok: true };
 };
 
+// "Mit KI kürzen", when a goal doesn't fit before its date: the AI proposes shorter estimates for its
+// open parts (POST /api/ai/goals/:id/shorten, one AI plan of the allowance). Nothing is written yet.
+// → { goalId, shortfall, availableMinutes, parts: [{ id, name, remaining, newRemaining, newEstimateMinutes, … }] }.
+// Rejects with QUOTA_REACHED, AI_*, or FITS (nothing is short any more).
+export const shortenPlan = (goalId) => async () => {
+    try {
+        return (await apiFetch(`/api/ai/goals/${goalId}/shorten`, send('POST'))).proposal;
+    } finally {
+        refreshAiQuota();
+    }
+};
+
+// The user took the proposal: the estimates are saved, then the preview is computed again (Übernehmen replans)
+export const applyShortening = (proposal) => async (dispatch) => {
+    for (const part of proposal.parts) await dispatch(updatePart(part.id, { estimateMinutes: part.newEstimateMinutes }));
+    return dispatch(fetchPlanPreview());
+};
+
 export const dismissBehind = (goalId) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/goals/${goalId}/dismiss`, send('POST'));
     await quietly(dispatch(fetchStudyStatus()));

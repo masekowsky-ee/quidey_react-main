@@ -145,6 +145,8 @@ export default {
     tip_focusSettings_text: 'Pomodoro-Längen, Geräusche zum Konzentrieren, Lernmethoden und der Ruhemodus.',
     tip_aiExamPlan_title: 'Klausur mit KI planen',
     tip_aiExamPlan_text: 'Trag die Themen ein, die KI schätzt sie und plant die Klausur gleich in deinen Kalender. Ohne Pro dreimal im Monat.',
+    tip_aiShorten_title: 'Mit KI kürzen',
+    tip_aiShorten_text: 'Passt der Plan nicht mehr bis zur Klausur, schlägt die KI kürzere Zeiten für die Themen vor. Du siehst erst den Vorschlag und entscheidest dann.',
     tip_subjectCollection_title: 'Alles zum Fach an einem Ort',
     tip_subjectCollection_text: 'Jedes Fach hat seine Sammlung: Prüfungen, geplantes Lernen und alles, was du selbst hineinlegst.',
     tip_studyGoal_title: 'Ein Lernziel anlegen',
