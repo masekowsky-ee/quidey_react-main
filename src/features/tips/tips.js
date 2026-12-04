@@ -71,6 +71,7 @@ export const TIPS = [
     { id: 'colorAdd', page: anyPage, target: '[data-tip="color-add"]' },
     { id: 'planMove', page: anyPage, target: '[data-tip="plan-session"]' },
     { id: 'aiExamPlan', page: anyPage, target: '[data-tip="ai-exam-plan"]' },
+    { id: 'subjectCollection', page: anyPage, target: '[data-tip="subject-collection"]' },
     { id: 'subGroups', page: anyPage, target: '[data-part="sub-groups"]' },
     { id: 'boards', page: anyPage, target: '[data-part="note-board"]' },
 ];

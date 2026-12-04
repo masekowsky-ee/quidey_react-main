@@ -142,6 +142,8 @@ export default {
     tip_focusSettings_text: 'Pomodoro lengths, sounds to focus, study methods and calm mode.',
     tip_aiExamPlan_title: 'Plan an exam with AI',
     tip_aiExamPlan_text: 'Enter the topics; the AI estimates them and plans the exam into your calendar right away. Three times a month without Pro.',
+    tip_subjectCollection_title: 'Everything for the subject in one place',
+    tip_subjectCollection_text: 'Every subject has its collection: exams, planned study and anything you put in yourself.',
     tip_studyGoal_title: 'Add a study goal',
     tip_studyGoal_text: 'An exam, assignment or talk with a date. Quidey splits it into topics and plans study time into your calendar.',
     tip_studyGrades_title: 'Your grades',

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchSubjects, fetchGoals, deleteSubject, selectSubjects } from '../../features/study/study';
 import { showToast } from '../../features/toast/toast';
+import { useCollections } from '../../features/collections/collections';
 import { fill } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import GoalShape from './GoalShape.jsx';
@@ -20,7 +21,7 @@ import styles from './Study.module.css';
 
 const sum = (parts, key) => parts.reduce((total, p) => total + (p[key] ?? 0), 0);
 
-// One subject: its goals by date. "+ Ziel" sets ?new=goal, where the create sheet (Task 13) opens.
+// One subject: its goals by date, and a link to its collection (its workspace). "+ Ziel" sets ?new=goal, where the create sheet (Task 13) opens.
 export default function SubjectView({ subjectId }) {
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
@@ -32,6 +33,7 @@ export default function SubjectView({ subjectId }) {
     const [editing, setEditing] = useState(false);
     const [grading, setGrading] = useState(null);
     const subject = subjects.find(s => s.id === subjectId);
+    const workspace = useCollections({ fresh: true }).find(c => c.subjectId === subjectId);
 
     useEffect(() => {
         Promise.all([dispatch(fetchSubjects()), dispatch(fetchGoals(subjectId))])
@@ -100,6 +102,11 @@ export default function SubjectView({ subjectId }) {
                     <button type="button" className={styles.btnPrimary} onClick={() => navigate({ search: '?new=goal' })}>
                         <Icon name="plus" size={16} /> {t('studyAddGoal')}
                     </button>
+                    {workspace && (
+                        <Link to={`/collections/${workspace.id}`} className={styles.btn} data-tip="subject-collection">
+                            <Icon name="collection" size={14} /> {t('collectionOpenPage')}
+                        </Link>
+                    )}
                     {subject && (
                         <button type="button" className={styles.btn} onClick={() => setEditing(true)}>
                             <Icon name="edit" size={14} /> {t('studyEditSubject')}

@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     useCollections, selectCollectionsLoaded, collectionContents, createCollection, updateCollection, deleteCollection,
-    addToCollection, removeFromCollection, hasItem, COLLECTION_EMOJIS, COLLECTION_NAME_MAX, COLLECTION_DESCRIPTION_MAX,
+    addToCollection, removeFromCollection, hasItem, subjectsFirst, COLLECTION_EMOJIS, COLLECTION_NAME_MAX, COLLECTION_DESCRIPTION_MAX,
 } from '../../features/collections/collections';
 import { useNotes as useNoteList } from '../../features/notes/useNotes';
 import { firstLine, titleOf, matchesQuery } from '../../features/notes/notes';
@@ -22,25 +22,28 @@ import styles from './Collections.module.css';
 
 const dayFormat = (language) => new Intl.DateTimeFormat(localeOf(language), { weekday: 'short', day: 'numeric', month: 'short' });
 
-function countsLine(t, { events, tasks, notes }) {
+function countsLine(t, { events, tasks, notes, planned }) {
     const open = tasks.filter(task => !task.done).length;
     return [
         events.length ? fill(t(events.length === 1 ? 'collectionEventsOne' : 'collectionEvents'), { n: events.length }) : '',
         tasks.length ? fill(t(tasks.length === 1 ? 'collectionTasksOne' : 'collectionTasks'), { n: tasks.length }) + (open && open < tasks.length ? ` (${fill(t('collectionOpen'), { n: open })})` : '') : '',
         notes.length ? fill(t(notes.length === 1 ? 'collectionNotesOne' : 'collectionNotes'), { n: notes.length }) : '',
+        planned.length ? fill(t('collectionPlanned'), { n: planned.length }) : '',
     ].filter(Boolean).join(' · ') || t('collectionEmptyShort');
 }
 
-const upcoming = (events) => {
+// the next event or exam (a subject's goal) still to come
+const upcoming = ({ events, goals }) => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    return events.find(event => !event.done && parseDate(event.due) >= today) ?? null;
+    return [...events, ...goals].sort((a, b) => String(a.due ?? '').localeCompare(String(b.due ?? '')))
+        .find(event => !event.done && parseDate(event.due) >= today) ?? null;
 };
 
 function CollectionList() {
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const collections = useCollections();
+    const collections = useCollections({ fresh: true });
     const loaded = useSelector(selectCollectionsLoaded);
     const tasks = useSelector(state => state.task.tasks);
     const { notes } = useNoteList();
@@ -88,9 +91,9 @@ function CollectionList() {
                         <p>{t('collectionsEmptyHint')}</p>
                     </div>
                     : <ul className={styles.cards}>
-                        {collections.map(collection => {
+                        {subjectsFirst(collections).map(collection => {
                             const contents = collectionContents(collection, tasks, notes ?? []);
-                            const next = upcoming(contents.events);
+                            const next = upcoming(contents);
                             const done = contents.tasks.filter(task => task.done).length;
                             return (
                                 <li key={collection.id}>
@@ -218,7 +221,7 @@ function CollectionDetail({ id }) {
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const collections = useCollections();
+    const collections = useCollections({ fresh: true });
     const loaded = useSelector(selectCollectionsLoaded);
     const tasks = useSelector(state => state.task.tasks);
     const { notes, create } = useNoteList();
@@ -257,7 +260,7 @@ function CollectionDetail({ id }) {
 
     const contents = collectionContents(collection, tasks, notes ?? []);
     const done = contents.tasks.filter(task => task.done).length;
-    const nothing = !contents.events.length && !contents.tasks.length && !contents.notes.length;
+    const nothing = !contents.events.length && !contents.tasks.length && !contents.notes.length && !contents.goals.length && !contents.planned.length;
     const editTask = editing ? tasks.find(task => task.id === editing) : null;
 
     return (
@@ -279,7 +282,8 @@ function CollectionDetail({ id }) {
                         onChange={e => setDescription(e.target.value)}
                         onBlur={() => description.trim() !== collection.description && save({ description: description.trim() })} />
                 </div>
-                <ConfirmDeleteButton onConfirm={remove} label={`${t('collectionDelete')}: ${collection.name}`} title={t('collectionDeleteHint')} />
+                {/* a subject's collection goes with the subject */}
+                {!collection.subjectId && <ConfirmDeleteButton onConfirm={remove} label={`${t('collectionDelete')}: ${collection.name}`} title={t('collectionDeleteHint')} />}
             </header>
             <div className={styles.detailBar}>
                 <TaskColorPicker value={collection.color} onChange={color => save({ color })} hideLabel />
@@ -298,6 +302,37 @@ function CollectionDetail({ id }) {
                 <div className={styles.empty}><Icon name="collection" size={28} /><p>{t('collectionEmptyHint')}</p></div>}
 
             <div className={styles.sections}>
+                {contents.goals.length > 0 &&
+                    <section className={styles.section} aria-labelledby="collection-goals">
+                        <h2 id="collection-goals" className={styles.sectionTitle}><Icon name="calendar" size={16} /> {t('collectionSectionGoals')}</h2>
+                        <ul className={styles.rows}>
+                            {contents.goals.map(goal =>
+                                <li key={goal.id} className={styles.row}>
+                                    <Link to={`/study/goals/${goal.id}`} className={styles.rowMain} data-done={goal.done || undefined}>
+                                        <span className={styles.rowDate}>{days.format(parseDate(goal.due))}</span>
+                                        <span className={styles.rowName}>{goal.name}</span>
+                                        <span className={styles.rowMeta}>{t(`studyKind_${goal.kind}`)}</span>
+                                    </Link>
+                                </li>)}
+                        </ul>
+                    </section>}
+
+                {contents.planned.length > 0 &&
+                    <section className={styles.section} aria-labelledby="collection-planned">
+                        <h2 id="collection-planned" className={styles.sectionTitle}><Icon name="check" size={16} /> {t('collectionSectionPlanned')}</h2>
+                        <ul className={styles.rows}>
+                            {contents.planned.map(task =>
+                                <li key={task.id} className={styles.row} data-task-color={taskColorAttr(task)}>
+                                    <input type="checkbox" className={styles.check} checked={Boolean(task.done)} aria-label={fill(t(task.done ? 'collectionUndone' : 'collectionDone'), { name: task.name })}
+                                        onChange={() => dispatch(updateTaskProps({ done: !task.done }, task)).catch(failed)} />
+                                    <button type="button" className={styles.rowMain} onClick={() => setEditing(task.id)} data-done={task.done || undefined}>
+                                        <span className={styles.rowName}>{task.name}</span>
+                                        {task.due && <span className={styles.rowMeta}>{dueText(task.due, t)}{task.due_time ? ` · ${task.due_time}` : ''}</span>}
+                                    </button>
+                                </li>)}
+                        </ul>
+                    </section>}
+
                 {contents.events.length > 0 &&
                     <section className={styles.section} aria-labelledby="collection-events">
                         <h2 id="collection-events" className={styles.sectionTitle}><Icon name="calendar" size={16} /> {t('collectionSectionEvents')}</h2>
@@ -352,7 +387,7 @@ function CollectionDetail({ id }) {
     );
 }
 
-// Collections (/collections, testers): all of them, or one (/collections/:id)
+// Collections (/collections): all of them, or one (/collections/:id)
 export default function Collections() {
     const { id } = useParams();
     return id ? <CollectionDetail id={Number(id)} /> : <CollectionList />;

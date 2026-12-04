@@ -382,6 +382,9 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   notes together (`collection_items`, gone with their task/note). Put in from the collection (search or
   make new) or from the other side: `CollectionPicker` in `TaskEditor` (own tasks/events) and the notes'
   editor ("Neue Sammlung damit" names it after the thing). Texts of notes + collections in `i18n/notesTexts.js`.
+  **One per subject, the workspace** (backend migration 061, `collections.subject_id`, made with the subject by
+  `utils/subjects.js` `insertSubject`, renamed with it): it also answers `goals` and `plannedTaskIds` (read live, not
+  items); /collections lists those first with their exams and planned study, has no delete for them; SubjectView links there.
   **Collections replace groups** (for everybody since 2026-11-10) (`useTaskGroups()`, `asGroup` in collections.js: a collection goes
   around as `{ id: 'collection-<id>', collection: true, collectionId, … }`): Home's chips ("+" makes one,
   `GroupForm`), the list of the shown one (its colour, its page, delete, take a task out), a task's labels,
