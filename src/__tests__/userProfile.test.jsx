@@ -154,7 +154,7 @@ describe('somebody else\'s profile', () => {
 describe('customizing my profile', () => {
     const me = { username: 'jo', display_name: 'Jo Berg', email: 'jo@example.com', created_at: '2026-08-15T12:00:00Z' }
     const own = { id: 1, username: 'jo', displayName: 'Jo Berg', relation: 'self', bio: null, status: null, study: null,
-        interests: [], color: null, banner: null, emoji: null, showStats: true, shareActivity: true, level: 5, frame: null, title: null, showcase: [], stats: statsFixture({ sessions: 0, totalMs: 0, longestStreak: 0, longestSessionMs: 0, tasksDone: 0, sharedSessions: 0 }) }
+        interests: [], color: null, banner: null, emoji: null, showStats: true, showInRankings: true, shareActivity: true, level: 5, frame: null, title: null, showcase: [], stats: statsFixture({ sessions: 0, totalMs: 0, longestStreak: 0, longestSessionMs: 0, tasksDone: 0, sharedSessions: 0 }) }
 
     async function renderOwn() {
         const store = makeStore()
@@ -195,18 +195,19 @@ describe('customizing my profile', () => {
         fireEvent.change(tag, { target: { value: 'chemie' } })
         fireEvent.keyDown(tag, { key: 'Enter' })
         fireEvent.click(screen.getByLabelText(/Freunde dürfen meine Statistiken sehen/))
+        fireEvent.click(screen.getByLabelText(/In Ranglisten zeigen/))
 
         expect(screen.getAllByText('Lerne Bio')).toHaveLength(1)
         expect(screen.getByText('Hallo!', { selector: 'p' })).toBeInTheDocument()
 
-        const saved = { ...own, emoji: '📚', color: 'teal', banner: 'dots', status: 'Lerne Bio', bio: 'Hallo!', interests: ['Chemie'], showStats: false }
+        const saved = { ...own, emoji: '📚', color: 'teal', banner: 'dots', status: 'Lerne Bio', bio: 'Hallo!', interests: ['Chemie'], showStats: false, showInRankings: false }
         apiFetch.mockImplementation(async (url, options = {}) => (url === '/api/profile' && options.method === 'PUT' ? saved : url === '/api/profile' ? own : []))
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Speichern' })) })
 
         const put = apiFetch.mock.calls.find(([url, options]) => url === '/api/profile' && options?.method === 'PUT')
         expect(JSON.parse(put[1].body)).toEqual({
             emoji: '📚', color: 'teal', banner: 'dots', frame: null, title: null, showcase: [], status: 'Lerne Bio', bio: 'Hallo!', study: '',
-            interests: ['Chemie'], showStats: false, shareActivity: true, showOnline: true,
+            interests: ['Chemie'], showStats: false, showInRankings: false, shareActivity: true, showOnline: true,
         })
         expect(screen.getByText('Profil gespeichert.')).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument()

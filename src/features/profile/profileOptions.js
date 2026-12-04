@@ -39,7 +39,7 @@ export function fetchProfile(username) {
 }
 
 // Saves the given fields of my profile ({ bio, status, study, interests, color, banner, emoji,
-// frame, title, showcase, showStats, shareActivity }); answers with my whole profile. A choice
+// frame, title, showcase, showStats, showInRankings, shareActivity }); answers with my whole profile. A choice
 // my level hasn't unlocked is refused with code LEVEL_LOCKED (and the `level` it needs).
 export function saveProfile(fields) {
     return apiFetch('/api/profile', { method: 'PUT', body: JSON.stringify(fields) });

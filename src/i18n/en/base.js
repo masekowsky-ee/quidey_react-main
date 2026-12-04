@@ -852,6 +852,8 @@ export default {
     profileInterestRemove: 'Remove',
     profileShowStats: 'Friends may see my statistics',
     profileShowStatsHint: 'Focus time, streaks, groups and badges. You always see them yourself.',
+    profileShowInRankings: 'Show me in rankings',
+    profileShowInRankingsHint: 'Friends see you in the weekly ranking, whether or not they can see your statistics.',
     profileView: 'View profile',
     profileMessage: 'Message',
     profileAddFriend: 'Add as friend',

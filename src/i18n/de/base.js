@@ -853,6 +853,8 @@ export default {
     profileInterestRemove: 'Entfernen',
     profileShowStats: 'Freunde dürfen meine Statistiken sehen',
     profileShowStatsHint: 'Fokuszeit, Serien, Gruppen und Abzeichen. Du selbst siehst sie immer.',
+    profileShowInRankings: 'In Ranglisten zeigen',
+    profileShowInRankingsHint: 'Freunde sehen dich in der Wochenrangliste. Davon unabhängig, ob sie deine Statistiken sehen.',
     profileView: 'Profil ansehen',
     profileMessage: 'Nachricht',
     profileAddFriend: 'Als Freund hinzufügen',
