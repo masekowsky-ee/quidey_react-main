@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { fetchSubjects, fetchGoals, deleteSubject, selectSubjects } from '../../features/study/study';
+import { fetchSubjects, fetchGoals, fetchGrades, deleteSubject, selectSubjects, selectGrades } from '../../features/study/study';
 import { showToast } from '../../features/toast/toast';
-import { fill } from '../../features/helperFunction';
+import { syllabusTopicsFor, draftExamWithTopics } from '../../features/study/goalDraft';
+import { useCollections } from '../../features/collections/collections';
+import { fill, formatDate } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import GoalShape from './GoalShape.jsx';
 import ConfirmDeleteButton from '../ConfirmDeleteButton.jsx';
@@ -11,6 +13,7 @@ import Icon from '../icons.jsx';
 import { Bone, Skeleton } from '../skeleton/Skeleton.jsx';
 import GoalProgress from './GoalProgress.jsx';
 import GradeSheet from './GradeSheet.jsx';
+import GradeEntrySheet from './GradeEntrySheet.jsx';
 import HomeworkSuggestions from './HomeworkSuggestions.jsx';
 import { formatGrade } from '../../features/study/grades';
 import { partCredits, useLiveSeconds } from '../../features/study/liveCredit';
@@ -20,7 +23,7 @@ import styles from './Study.module.css';
 
 const sum = (parts, key) => parts.reduce((total, p) => total + (p[key] ?? 0), 0);
 
-// One subject: its goals by date. "+ Ziel" sets ?new=goal, where the create sheet (Task 13) opens.
+// One subject: its goals by date, and a link to its collection (its workspace). "+ Ziel" sets ?new=goal, where the create sheet (Task 13) opens.
 export default function SubjectView({ subjectId }) {
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
@@ -31,10 +34,16 @@ export default function SubjectView({ subjectId }) {
     const [loaded, setLoaded] = useState(false);
     const [editing, setEditing] = useState(false);
     const [grading, setGrading] = useState(null);
+    // a grade without a goal: null closed, {} new, a grade to change
+    const [gradeEntry, setGradeEntry] = useState(null);
+    const ownGrades = useSelector(selectGrades).filter(g => g.subjectId === subjectId);
     const subject = subjects.find(s => s.id === subjectId);
+    const workspace = useCollections({ fresh: true }).find(c => c.subjectId === subjectId);
+    // topics from a scanned syllabus wait here for their exam (goalDraft.js)
+    const syllabusTopics = syllabusTopicsFor(subjectId);
 
     useEffect(() => {
-        Promise.all([dispatch(fetchSubjects()), dispatch(fetchGoals(subjectId))])
+        Promise.all([dispatch(fetchSubjects()), dispatch(fetchGoals(subjectId)), dispatch(fetchGrades())])
             .catch(() => dispatch(showToast(t('studyError_default'), 'error')))
             .finally(() => setLoaded(true));
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,6 +109,16 @@ export default function SubjectView({ subjectId }) {
                     <button type="button" className={styles.btnPrimary} onClick={() => navigate({ search: '?new=goal' })}>
                         <Icon name="plus" size={16} /> {t('studyAddGoal')}
                     </button>
+                    {syllabusTopics.length > 0 && (
+                        <button type="button" className={styles.btn} onClick={() => { draftExamWithTopics(subjectId, syllabusTopics, `${subject?.name ?? ''} ${t('studyKind_exam')}`.trim().slice(0, 200)); navigate({ search: '?new=goal' }); }}>
+                            <Icon name="book" size={14} /> {fill(t('syllabusPlanExam'), { n: syllabusTopics.length })}
+                        </button>
+                    )}
+                    {workspace && (
+                        <Link to={`/collections/${workspace.id}`} className={styles.btn} data-tip="subject-collection">
+                            <Icon name="collection" size={14} /> {t('collectionOpenPage')}
+                        </Link>
+                    )}
                     {subject && (
                         <button type="button" className={styles.btn} onClick={() => setEditing(true)}>
                             <Icon name="edit" size={14} /> {t('studyEditSubject')}
@@ -129,7 +148,48 @@ export default function SubjectView({ subjectId }) {
                     )}
                 </>
             )}
+
+            <section className={styles.group} aria-labelledby="subject-grades">
+                <div className={styles.head}>
+                    <h2 id="subject-grades" className={styles.sectionTitle}>{t('gradesTitle')}</h2>
+                    <button type="button" className={styles.btn} onClick={() => setGradeEntry({})} data-tip="subject-grades">
+                        <Icon name="plus" size={14} /> {t('gradeAdd')}
+                    </button>
+                </div>
+                {subject && (
+                    <p className={styles.meta}>
+                        <span>{fill(t('studyAvgExam'), { value: formatGrade(subject.exam?.avg, language) })}</span>
+                        <span>{fill(t('studyAvgOther'), { value: formatGrade(subject.other?.avg, language) })}</span>
+                        <span>{fill(t('gradeFinal'), { value: formatGrade(subject.final?.avg, language) })}</span>
+                        {subject.writtenShare != null && <span>{fill(t('gradeShare'), { written: subject.writtenShare, oral: 100 - subject.writtenShare })}</span>}
+                    </p>
+                )}
+                {ownGrades.length === 0
+                    ? <p className={styles.empty}>{t('gradesEmpty')}</p>
+                    : (
+                        <ul className={styles.list} aria-label={t('gradesTitle')}>
+                            {ownGrades.map(grade => (
+                                <li key={grade.id} className={styles.item}>
+                                    <span className={styles.itemLink}>
+                                        <span className={styles.itemName}>{grade.name}</span>
+                                        <span className={styles.meta}>
+                                            <span>{t(`gradeKind_${grade.kind}`)}</span>
+                                            <span>{formatDate(grade.day)}</span>
+                                            <span className={styles.badgeQuiet}>{fill(t('studyGradeShown'), { value: formatGrade(grade.grade, language) })}</span>
+                                        </span>
+                                    </span>
+                                    <button type="button" className={styles.iconButton} onClick={() => setGradeEntry(grade)}
+                                        aria-label={`${t('gradeEdit')}: ${grade.name}`} title={t('gradeEdit')}>
+                                        <Icon name="edit" size={18} />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+            </section>
+
             {grading && <GradeSheet goal={grading} onClose={() => setGrading(null)} />}
+            {gradeEntry && <GradeEntrySheet subjectId={subjectId} grade={gradeEntry.id ? gradeEntry : null} onClose={() => setGradeEntry(null)} />}
         </div>
     );
 }

@@ -36,7 +36,7 @@ export const TIPS = [
     // shows itself the first time the app goes offline (the line it points at is only there then)
     { id: 'offline', page: anyPage, target: '[data-tip="offline"]' },
     { id: 'add', page: (p) => p === '/', target: '[data-part="add-fab"]' },
-    // Quidey Max only: without Max there is no button, so the tip waits
+    // Quidey Pro only: without Pro (or tester) there is no button, so the tip waits
     { id: 'assistant', page: (p) => p === '/', target: '[data-part="assistant-fab"]' },
     { id: 'focus', page: (p) => p === '/', target: '[data-part="home-focus"], [data-part="focus"]' },
     { id: 'list', page: (p) => p === '/', target: '[data-part="home-list"], [data-part="task-list"]' },
@@ -47,9 +47,15 @@ export const TIPS = [
     { id: 'focusTimer', page: isPath(paths.focus), target: '[data-tip="focus-timer"]' },
     { id: 'focusNotes', page: isPath(paths.focus), target: '[data-tip="focus-notes"]' },
     { id: 'focusSettings', page: isPath(paths.focus), target: '[data-tip="focus-settings"]' },
+    { id: 'focusWorkspace', page: isPath(paths.focus), target: '[data-tip="focus-workspace"]' },
     { id: 'studyGoal', page: (p) => p === paths.study, target: '[data-tip="study-new-goal"]' },
     { id: 'studySubject', page: (p) => p === paths.study, target: '[data-tip="study-new-subject"]' },
     { id: 'studyGrades', page: (p) => p === paths.study, target: '[data-tip="study-grades"]' },
+    { id: 'studyReportCard', page: (p) => p === paths.study, target: '[data-tip="study-report-card"]' },
+    { id: 'subjectGrades', page: (p) => p.startsWith(`${paths.study}/`) && !p.includes('/goals/'), target: '[data-tip="subject-grades"]' },
+    { id: 'studySemesters', page: (p) => p === paths.study, target: '[data-tip="study-semesters"]' },
+    { id: 'studySyllabus', page: (p) => p === paths.study, target: '[data-tip="study-syllabus"]' },
+    { id: 'icalTimetable', page: (p) => p === paths.settings, target: '[data-tip="ical-link"]' },
     { id: 'homeworkSuggestions', page: (p) => p === paths.study, target: '[data-tip="homework-suggestions"]' },
     { id: 'notesNew', page: isPath(paths.notes), target: '[data-tip="notes-new"]' },
     { id: 'notesFolder', page: isPath(paths.notes), target: '[data-tip="notes-folder"]' },
@@ -70,6 +76,9 @@ export const TIPS = [
     { id: 'reminders', page: anyPage, target: '[data-tip="kind-reminder"]' },
     { id: 'colorAdd', page: anyPage, target: '[data-tip="color-add"]' },
     { id: 'planMove', page: anyPage, target: '[data-tip="plan-session"]' },
+    { id: 'aiExamPlan', page: anyPage, target: '[data-tip="ai-exam-plan"]' },
+    { id: 'aiShorten', page: anyPage, target: '[data-tip="ai-shorten"]' },
+    { id: 'subjectCollection', page: anyPage, target: '[data-tip="subject-collection"]' },
     { id: 'subGroups', page: anyPage, target: '[data-part="sub-groups"]' },
     { id: 'boards', page: anyPage, target: '[data-part="note-board"]' },
 ];

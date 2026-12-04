@@ -347,6 +347,10 @@ export default function AdminUsage() {
                             <span className={styles.statLabel}>{t('adminUsageActiveToday')}</span>
                         </div>
                         <div className={styles.stat}>
+                            <span className={styles.statValue}>{num(summary.planners4of7)}</span>
+                            <span className={styles.statLabel}>{fill(t('adminUsagePlanners'), { goal: summary.goal })}</span>
+                        </div>
+                        <div className={styles.stat}>
                             <span className={styles.statValue}>{num(summary.activeThisWeek)}</span>
                             <span className={styles.statLabel}>{t('adminUsageActiveWeek')}</span>
                         </div>

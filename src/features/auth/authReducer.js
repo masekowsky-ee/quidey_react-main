@@ -13,7 +13,7 @@ import { LOGIN_SUCCESS, LOGOUT, SET_USER, SET_ACCESS, TOUR_SEEN, SAVED_COLORS_SE
 // tourSeen: false only for a new account that hasn't closed the intro tour yet (it opens by itself then)
 // savedColors: my own colours ("#rrggbb", newest first) every colour picker offers (tasks/savedColors.js)
 // tipsSeen / tipsOff: the feature tips I have seen / hid (features/tips/tips.js)
-// max: Quidey Max { active, gift, until }, a superset of Pro (admins count as Max).
+// max: the old Quidey Max { active, gift, until }, now the same as Pro.
 // isPro: may use the app (the name is older than Quidey Pro). pro: Quidey Pro { active, gift,
 // until }; accessMode: 'beta' | 'open'; limits / usage: the free plan's (null without limits),
 // see features/pro/pro.js; proSales: whether Pro is on sale (features/pro/flag.js). hasPassword: false for an account made with Google without one.

@@ -25,7 +25,7 @@ const report = {
     range: { from: '2026-10-09', to: '2026-11-07' },
     summary: {
         activeToday: 3, avgActivePerDay: 1.5, busiestDay: { date: '2026-11-04', people: 4 },
-        activeThisWeek: 5, focusHours: 12.5,
+        activeThisWeek: 5, planners4of7: 7, goal: 50, focusHours: 12.5,
         consent: { granted: 12, denied: 2, notAsked: 30 },
     },
     heatmap: {
@@ -118,6 +118,7 @@ describe('admin usage tab', () => {
         await renderAdmin()
         expect(screen.getByText('Aktiv heute').previousSibling).toHaveTextContent('3')
         expect(screen.getByText('Aktiv diese Woche').previousSibling).toHaveTextContent('5')
+        expect(screen.getByText('Planen an 4 von 7 Tagen (Ziel 50, alle Nutzer, Filter gelten nicht)').previousSibling).toHaveTextContent('7')
         expect(screen.getByText('Aktiv pro Tag (Schnitt)').previousSibling).toHaveTextContent('1,5')
         expect(screen.getByText('Fokusstunden').previousSibling).toHaveTextContent('12,5')
         expect(screen.getByText('Zugestimmt').previousSibling).toHaveTextContent('12')

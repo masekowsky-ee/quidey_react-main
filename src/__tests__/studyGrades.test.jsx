@@ -19,7 +19,7 @@ const BASE = '/api/tester/study'
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let settings, subjects, goals
+let settings, subjects, goals, grades
 const goalOf = (over) => ({
     id: 11, subjectId: 1, kind: 'exam', name: 'Klausur 1', due: '2026-10-01', dueTime: null, planMode: 'days', status: 'done', shape: 'circle',
     grade: null, gradedAt: null, parts: [], sessions: [], ...over,
@@ -32,6 +32,7 @@ beforeEach(() => {
     subjects = [
         { id: 1, name: 'Mathe', emoji: null, color: 'blue', archived: false, nextGoal: null, exam: { avg: 11, n: 2 }, other: { avg: null, n: 0 } },
     ]
+    grades = []
     goals = [goalOf({ id: 11 }), goalOf({ id: 12, name: 'Aufsatz', kind: 'assignment', grade: 13, gradedAt: '2026-10-02T10:00:00Z' }), goalOf({ id: 13, name: 'Offen', status: 'active', due: '2099-01-01' })]
     apiFetch.mockImplementation(async (url, options = {}) => {
         const method = options.method ?? 'GET'
@@ -51,6 +52,11 @@ beforeEach(() => {
             }
         }
         if (url === `${BASE}/status`) return { goals: [], aiAvailable: false }
+        if (url === `${BASE}/grades` && method === 'GET') return grades
+        if (url === `${BASE}/grades` && method === 'POST') { const made = { id: 90, ...body }; grades = [made, ...grades]; return made }
+        const gradeMatch = url.match(new RegExp(`^${BASE}/grades/(\\d+)$`))
+        if (gradeMatch && method === 'PATCH') { grades = grades.map(g => (g.id === Number(gradeMatch[1]) ? { ...g, ...body } : g)); return grades.find(g => g.id === Number(gradeMatch[1])) }
+        if (gradeMatch && method === 'DELETE') { grades = grades.filter(g => g.id !== Number(gradeMatch[1])); return { ok: true } }
         return {}
     })
 })
@@ -102,8 +108,67 @@ describe('Lernen as school life: grades', () => {
     it('the subject list shows the exam average and the other work average, an en dash without grades', async () => {
         open('/study')
         const row = (await screen.findByText('Mathe')).closest('li')
-        expect(within(row).getByText('Klausuren Ø 11')).toBeTruthy()
-        expect(within(row).getByText('Sonstige Ø –')).toBeTruthy()
+        expect(within(row).getByText('Schriftlich Ø 11')).toBeTruthy()
+        expect(within(row).getByText('Mündlich Ø –')).toBeTruthy()
+    })
+
+    it('a grade without a goal is added on the subject page, listed, changed and deleted', async () => {
+        subjects[0] = { ...subjects[0], other: { avg: 9, n: 1 }, final: { avg: 10 }, writtenShare: 50 }
+        open('/study/1')
+        expect(await screen.findByText('Fachnote 10')).toBeTruthy()
+        expect(screen.getByText('Schriftlich 50 % · mündlich 50 %')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Note hinzufügen' }))
+        let dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Wofür'), { target: { value: 'Mündlich 1. Halbjahr' } })
+        fireEvent.change(within(dialog).getByLabelText('Notenpunkte (0–15)'), { target: { value: '9' } })
+        fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: '2026-11-20' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/grades`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/grades`, 'POST')[0])).toEqual({ subjectId: 1, name: 'Mündlich 1. Halbjahr', kind: 'oral', grade: 9, day: '2026-11-20' })
+        const list = await screen.findByRole('list', { name: 'Noten' })
+        expect(within(list).getByText('Mündlich 1. Halbjahr')).toBeTruthy()
+        expect(within(list).getByText('20.11.2026')).toBeTruthy()
+
+        fireEvent.click(within(list).getByRole('button', { name: 'Note bearbeiten: Mündlich 1. Halbjahr' }))
+        dialog = await screen.findByRole('dialog')
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Schriftlich' }))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/grades/90`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/grades/90`, 'PATCH')[0])).toMatchObject({ kind: 'written', grade: 9 })
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Note bearbeiten: Mündlich 1. Halbjahr' }))
+        dialog = await screen.findByRole('dialog')
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }))
+        await waitFor(() => expect(calls(`${BASE}/grades/90`, 'DELETE')).toHaveLength(1))
+        expect(await screen.findByText(/ohne eigenes Ziel trägst du hier ein/)).toBeTruthy()
+    })
+
+    it('the report card lists every graded subject with written, oral, its grade and the mean of all', async () => {
+        subjects = [
+            { ...subjects[0], exam: { avg: 12, n: 1 }, other: { avg: 8, n: 1 }, final: { avg: 10 } },
+            { id: 2, name: 'Bio', emoji: null, color: 'green', archived: false, nextGoal: null, exam: { avg: null, n: 0 }, other: { avg: 13, n: 1 }, final: { avg: 13 } },
+            { id: 3, name: 'Kunst', emoji: null, color: 'red', archived: false, nextGoal: null, exam: { avg: null, n: 0 }, other: { avg: null, n: 0 }, final: { avg: null } },
+        ]
+        open('/study')
+        const table = await screen.findByRole('table')
+        const rows = within(table).getAllByRole('row')
+        expect(rows.map(r => r.textContent)).toEqual(['FachSchriftlichMündlichFachnote', 'Mathe12810', 'Bio–1313', 'Durchschnitt aller Fächer11,5'])
+    })
+
+    it('Home asks how a goal went the day after; "Note eintragen" finishes it and opens the grade', async () => {
+        const base = apiFetch.getMockImplementation()
+        apiFetch.mockImplementation(async (url, options) => (url === `${BASE}/status`
+            ? { goals: [], aiAvailable: false, ended: [{ goalId: 13, name: 'Offen', kind: 'exam', due: '2026-12-03', subjectName: 'Mathe' }] }
+            : base(url, options)))
+        const { default: ReplanCard } = await import('../components/study/ReplanCard.jsx')
+        renderWithStore(<ReplanCard />, { store: makeStore() })
+        const card = await screen.findByText('Wie lief Offen?')
+        expect(card.closest('section')).toHaveTextContent('Mathe · 3.12.2026')
+        fireEvent.click(within(card.closest('section')).getByRole('button', { name: 'Note eintragen' }))
+        await waitFor(() => expect(calls(`${BASE}/goals/13`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/goals/13`, 'PATCH')[0])).toEqual({ status: 'done' })
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByText('Offen')).toBeTruthy()
     })
 
     it('a subject page lists open work apart from finished work with its grade', async () => {

@@ -664,3 +664,35 @@ describe('the Untis timetable in my calendar', () => {
         expect(localStorage.getItem('untisShow')).toBe('off')
     })
 })
+
+describe('the course timetable from iCal in my calendar (university mode)', () => {
+    const answer = (studyMode) => apiFetch.mockImplementation(async (url) => {
+        if (url === '/api/tester/study/settings') return { studyMode }
+        if (url === '/api/untis') return { available: true, connected: false }
+        if (url === '/api/ical') return { connected: true, host: 'uni.example.org', lastSyncedAt: null, lastError: null }
+        if (url.startsWith('/api/ical/lessons')) return { lessons: [{ id: 7, day: '2026-10-19', start: '10:15', end: '11:45', subject: 'Analysis I', room: 'HS 1' }], lastSyncedAt: null }
+        return []
+    })
+    beforeEach(async () => {
+        const { rememberIcalStatus } = await import('../features/ical/ical')
+        const { rememberUntisStatus } = await import('../features/untis/untis')
+        rememberIcalStatus(null)
+        rememberUntisStatus(null)
+    })
+
+    it('shows the lectures like Untis lessons: a read-only box that opens to them', async () => {
+        answer('university')
+        await act(async () => { setup('/calendar?date=2026-10-19&day=2026-10-19') })
+        await act(async () => {})
+        fireEvent.click(await screen.findByRole('button', { name: /Timetable: 10:15–11:45/ }))
+        expect((await screen.findByLabelText('Timetable: Analysis I')).tagName).toBe('SPAN')
+        expect(apiFetch.mock.calls.some(([url]) => /^\/api\/ical\/lessons\?from=2026-09-18&to=2026-11-19$/.test(url))).toBe(true)
+    })
+
+    it('in school mode it isn\'t asked', async () => {
+        answer('school')
+        await act(async () => { setup('/calendar?date=2026-10-19&day=2026-10-19') })
+        await act(async () => {})
+        expect(apiFetch.mock.calls.some(([url]) => url.startsWith('/api/ical'))).toBe(false)
+    })
+})

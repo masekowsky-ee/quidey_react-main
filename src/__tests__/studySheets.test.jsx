@@ -8,6 +8,7 @@ import { toInputDate } from '../features/helperFunction';
 import { apiFetch } from '../features/api/api';
 import { SET_ACCESS, LOGIN_SUCCESS } from '../features/auth/authActionTypes'
 import { parseParts } from '../features/study/parseParts'
+import { forgetAiQuota } from '../features/ai/ai'
 import StudyPage from '../components/study/StudyPage'
 import TesterOnly from '../components/TesterOnly'
 
@@ -21,7 +22,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
 const calls = (path, method = 'GET') => apiFetch.mock.calls.filter(([url, options]) => url === path && (options?.method ?? 'GET') === method)
 const bodyOf = (call) => JSON.parse(call[1].body)
 
-let settings, subjects, replanAnswers, previews, goalSessions
+let semesters, average, periods, settings, subjects, replanAnswers, previews, goalSessions, aiQuota, planExamAnswers, shortenAnswers
 const part = (id, name, extra = {}) => ({ id, name, position: id, estimateMinutes: 120, estimateSource: 'default', role: 'part', doneAt: null, credit: 0, remaining: 120, ...extra })
 const newGoal = () => ({
     id: 20, subjectId: 1, kind: 'exam', name: 'Klausur Analysis', due: inDays(10), dueTime: null, planMode: 'days', status: 'active',
@@ -61,9 +62,16 @@ beforeEach(() => {
         { id: 1, name: 'Mathe', emoji: null, color: 'blue', archived: false, nextGoal: null },
         { id: 2, name: 'Physik', emoji: null, color: 'green', archived: false, nextGoal: null },
     ]
+    periods = [{ id: 7, name: 'Winterklausuren', startsOn: inDays(30), endsOn: inDays(44) }]
+    semesters = []
+    average = { grade: null, credits: 0 }
     previews = [previewOf()]
     replanAnswers = []
     goalSessions = []
+    aiQuota = null
+    planExamAnswers = []
+    shortenAnswers = []
+    forgetAiQuota()
     apiFetch.mockImplementation(async (url, options = {}) => {
         const method = options.method ?? 'GET'
         const body = options.body ? JSON.parse(options.body) : undefined
@@ -74,7 +82,32 @@ beforeEach(() => {
             subjects = [...subjects, made]
             return made
         }
+        if (url === `${BASE}/exam-periods` && method === 'GET') return periods
+        if (url === `${BASE}/semesters` && method === 'GET') return { semesters, average }
+        if (url === `${BASE}/semesters` && method === 'POST') {
+            const made = { id: 30, archived: false, ...body }
+            semesters = [...semesters, made]
+            return made
+        }
+        const subjectUrl = url.match(new RegExp(`^${BASE}/subjects/(\\d+)$`))
+        if (subjectUrl && method === 'PATCH') return { ...subjects.find(x => x.id === Number(subjectUrl[1])), ...body }
+        if (url === `${BASE}/exam-periods` && method === 'POST') {
+            const made = { id: 8, ...body }
+            periods = [...periods, made]
+            return made
+        }
         if (url === `${BASE}/settings`) return settings
+        if (url === '/api/ai/quota') return aiQuota
+        if (url === '/api/ai/plan-exam') {
+            const answer = planExamAnswers.shift()
+            if (answer instanceof Error) throw answer
+            return { goal: newGoal(), planned: answer !== 'unplanned', examPlan: aiQuota?.examPlan }
+        }
+        if (url === '/api/ai/goals/20/shorten') {
+            const answer = shortenAnswers.shift()
+            if (answer instanceof Error) throw answer
+            return { proposal: answer, examPlan: aiQuota?.examPlan }
+        }
         if (url === `${BASE}/estimate`) {
             return body.ai
                 ? { estimates: body.parts.map(() => ({ minutes: 90, source: 'ai' })), aiUsed: true, aiFailed: false }
@@ -110,8 +143,9 @@ function Where() {
 
 function open(path) {
     const page = <TesterOnly fallback={<Navigate to="/" replace />}><StudyPage /></TesterOnly>
+    const store = makeStore()
     render(
-        <Provider store={makeStore()}>
+        <Provider store={store}>
             <MemoryRouter initialEntries={[path]}>
                 <Where />
                 <Routes>
@@ -124,6 +158,7 @@ function open(path) {
             </MemoryRouter>
         </Provider>,
     )
+    return store
 }
 
 async function toStepTwo({ parts = 'Grenzwerte\nAbleitungen' } = {}) {
@@ -339,6 +374,75 @@ describe('create sheet', () => {
     })
 })
 
+describe('plan an exam with AI', () => {
+    const quotaOf = (used, period = 'month') => ({ available: false, examPlan: { available: true, used, max: period === 'month' ? 3 : 10, period, resetsAt: new Date(Date.now() + 86400000).toISOString() } })
+
+    it('sends the topics and the date, then opens the planned goal', async () => {
+        aiQuota = quotaOf(1)
+        const dialog = await toStepTwo()
+        expect(await within(dialog).findByText('Noch 2 von 3 KI-Plänen diesen Monat')).toBeTruthy()
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
+        expect(bodyOf(calls('/api/ai/plan-exam', 'POST')[0])).toEqual({
+            subjectId: 1, due: inDays(10), topics: ['Grenzwerte', 'Ableitungen'], name: 'Klausur Analysis', planMode: 'slots', review: true,
+        })
+        expect(calls(`${BASE}/goals`, 'POST')).toHaveLength(0)
+        // the allowance is read again after the plan
+        await waitFor(() => expect(calls('/api/ai/quota').length).toBeGreaterThan(1))
+    })
+
+    it('sends what was picked in the sheet: mode, time, study window, shape, no review', async () => {
+        aiQuota = quotaOf(0)
+        planExamAnswers = ['unplanned']
+        const store = open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name des Ziels'), { target: { value: 'Klausur Analysis' } })
+        fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: inDays(10) } })
+        fireEvent.change(within(dialog).getByLabelText('Uhrzeit (optional)'), { target: { value: '09:30' } })
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Nur an Tagen' }))
+        fireEvent.change(within(dialog).getByLabelText('Lernen von'), { target: { value: inDays(1) } })
+        fireEvent.change(within(dialog).getByLabelText('Lernen bis'), { target: { value: inDays(8) } })
+        fireEvent.click(within(dialog).getByLabelText('Stern'))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Weiter' }))
+        fireEvent.change(await screen.findByLabelText('Themen, eins pro Zeile'), { target: { value: Array.from({ length: 40 }, (_, i) => `T${i}`).join('\n') } })
+        fireEvent.click(await within(dialog).findByRole('button', { name: 'Wiederholung entfernen' }))
+        fireEvent.click(await within(dialog).findByRole('button', { name: /Mit KI planen/ }))
+        await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/study/goals/20'))
+        const body = bodyOf(calls('/api/ai/plan-exam', 'POST')[0])
+        expect(body).toMatchObject({ planMode: 'days', dueTime: '09:30', studyFrom: inDays(1), studyTo: inDays(8), shape: 'star', review: false })
+        expect(body.topics).toHaveLength(39)
+        expect(JSON.stringify(store.getState().toast)).toContain('noch nicht eingeplant')
+    })
+
+    it('with none left this month it says so and the button stays off', async () => {
+        aiQuota = quotaOf(2)
+        planExamAnswers = [Object.assign(new Error('none'), { status: 429, code: 'QUOTA_REACHED', data: { period: 'month', max: 3 } })]
+        const dialog = await toStepTwo()
+        await within(dialog).findByText('Noch 1 von 3 KI-Plänen diesen Monat')
+        aiQuota = quotaOf(3)
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        expect(await within(dialog).findByText('Diesen Monat keine KI-Pläne mehr.')).toBeTruthy()
+        expect(within(dialog).getByRole('button', { name: /Mit KI planen/ }).disabled).toBe(true)
+        expect(screen.getByTestId('where').textContent).toBe('/study/1?new=goal')
+    })
+
+    it('a failed AI answer leaves the sheet open with a message', async () => {
+        aiQuota = quotaOf(0, 'day')
+        planExamAnswers = [Object.assign(new Error('failed'), { status: 502, code: 'AI_FAILED' })]
+        const dialog = await toStepTwo()
+        await within(dialog).findByText('Noch 10 von 10 KI-Plänen heute')
+        fireEvent.click(within(dialog).getByRole('button', { name: /Mit KI planen/ }))
+        expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'Die KI konnte gerade nicht planen. Versuch es noch mal oder plane selbst.')
+    })
+
+    it('is not offered when the AI is not set up', async () => {
+        aiQuota = { available: false, examPlan: { available: false, used: 0, max: 3, period: 'month' } }
+        const dialog = await toStepTwo()
+        await defaults(dialog, 2)
+        expect(within(dialog).queryByRole('button', { name: /Mit KI planen/ })).toBeNull()
+    })
+})
+
 describe('a goal as a date only', () => {
     const fillStepOne = async () => {
         open('/study/1?new=goal')
@@ -504,6 +608,54 @@ describe('plan preview', () => {
         expect(screen.getByText('45 Min.')).toBeTruthy()
     })
 
+    it('a goal that does not fit: Mit KI kürzen shows the proposal; Abbrechen writes nothing, Kürzen saves the estimates and shows the new plan', async () => {
+        aiQuota = { available: false, examPlan: { available: true, used: 0, max: 3, period: 'month', resetsAt: null } }
+        const proposal = { goalId: 20, shortfall: 180, availableMinutes: 120, parts: [
+            { id: 200, name: 'Grenzwerte', estimateMinutes: 120, remaining: 120, newEstimateMinutes: 60, newRemaining: 60 },
+            { id: 201, name: 'Ableitungen', estimateMinutes: 120, remaining: 120, newEstimateMinutes: 90, newRemaining: 90 },
+        ] }
+        shortenAnswers = [proposal, proposal]
+        open('/study/goals/20?replan=1')
+        const dialog = await screen.findByRole('dialog')
+        const first = await within(dialog).findByRole('group', { name: 'Klausur Analysis' })
+        expect(within(dialog).getByRole('group', { name: 'Abgabe Übung' }).textContent).not.toMatch(/Mit KI kürzen/)
+        expect(await within(first).findByText('Noch 3 von 3 KI-Plänen diesen Monat')).toBeTruthy()
+
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Vorschlag der KI')).toBeTruthy()
+        expect(within(first).getByText('120 → 60 Min.')).toBeTruthy()
+        fireEvent.click(within(first).getByRole('button', { name: 'Abbrechen' }))
+        expect(within(first).queryByText('Vorschlag der KI')).toBeNull()
+
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        await within(first).findByText('Vorschlag der KI')
+        expect(apiFetch.mock.calls.filter(([url]) => url.startsWith(`${BASE}/parts/`))).toHaveLength(0)
+        previews = [previewOf({ inputHash: 'd'.repeat(64), shortfall: { 20: 0, 11: 0 } })]
+        fireEvent.click(within(first).getByRole('button', { name: 'Kürzen' }))
+        await waitFor(() => expect(within(dialog).queryByText(/Es fehlen/)).toBeNull())
+        expect(bodyOf(calls(`${BASE}/parts/200`, 'PATCH')[0])).toEqual({ estimateMinutes: 60 })
+        expect(bodyOf(calls(`${BASE}/parts/201`, 'PATCH')[0])).toEqual({ estimateMinutes: 90 })
+        expect(calls(`${BASE}/replan`, 'POST')).toHaveLength(0)
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Übernehmen' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        expect(bodyOf(calls(`${BASE}/replan`, 'POST')[0])).toEqual({ inputHash: 'd'.repeat(64) })
+    })
+
+    it('Mit KI kürzen: a failed AI says so, nothing left this month disables the button', async () => {
+        aiQuota = { available: false, examPlan: { available: true, used: 2, max: 3, period: 'month', resetsAt: null } }
+        shortenAnswers = [Object.assign(new Error('ai'), { status: 502, code: 'AI_FAILED' })]
+        open('/study/goals/20?replan=1')
+        const dialog = await screen.findByRole('dialog')
+        const first = await within(dialog).findByRole('group', { name: 'Klausur Analysis' })
+        fireEvent.click(await within(first).findByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Die KI konnte gerade nicht kürzen. Versuch es noch mal.')).toBeTruthy()
+        aiQuota.examPlan.used = 3
+        shortenAnswers = [Object.assign(new Error('quota'), { status: 429, code: 'QUOTA_REACHED' })]
+        fireEvent.click(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }))
+        expect(await within(first).findByText('Diesen Monat keine KI-Pläne mehr.')).toBeTruthy()
+        expect(within(first).getByRole('button', { name: '✨ Mit KI kürzen' }).disabled).toBe(true)
+    })
+
     it('a shortfall with nothing to change shows only the banner and close', async () => {
         previews = [{ inputHash: 'c'.repeat(64), shortfall: { 20: 120 }, goals: [{ goalId: 20, name: 'Klausur Analysis', summary: { moved: 0, added: 0, dropped: 0, unchanged: 0 }, changes: [] }] }]
         open('/study/goals/20?replan=1')
@@ -522,5 +674,148 @@ describe('plan preview', () => {
         expect(within(dialog).queryByRole('button', { name: 'Übernehmen' })).toBeNull()
         fireEvent.click(within(dialog).getAllByRole('button', { name: 'Schließen' }).at(-1))
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+})
+
+describe('exam periods (university mode)', () => {
+    const university = () => { settings.studyMode = 'university' }
+
+    it('the goal sheet offers periods only in university mode', async () => {
+        open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        await waitFor(() => expect(calls(`${BASE}/settings`).length).toBeGreaterThan(0))
+        expect(within(dialog).queryByLabelText('Prüfungsphase (optional)')).toBeNull()
+        cleanup()
+        university()
+        open('/study/1?new=goal')
+        expect(await screen.findByLabelText('Prüfungsphase (optional)')).toBeTruthy()
+    })
+
+    it('picking a period sets the date to its start; a date typed by hand stays', async () => {
+        university()
+        open('/study/1?new=goal')
+        const dialog = await screen.findByRole('dialog')
+        const picker = await screen.findByLabelText('Prüfungsphase (optional)')
+        await waitFor(() => expect(within(picker).getByRole('option', { name: 'Winterklausuren' })).toBeTruthy())
+        fireEvent.change(picker, { target: { value: '7' } })
+        expect(within(dialog).getByLabelText('Datum').value).toBe(inDays(30))
+        fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: inDays(33) } })
+        fireEvent.change(picker, { target: { value: '' } })
+        fireEvent.change(picker, { target: { value: '7' } })
+        expect(within(dialog).getByLabelText('Datum').value).toBe(inDays(33))
+        fireEvent.change(within(dialog).getByLabelText('Name des Ziels'), { target: { value: 'Analysis' } })
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Nur Termin' }))
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Termin anlegen' }))
+        await waitFor(() => expect(calls(`${BASE}/goals`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/goals`, 'POST')[0]).due).toBe(inDays(33))
+        expect(bodyOf(calls(`${BASE}/goals`, 'POST')[0]).examPeriodId).toBe(7)
+    })
+
+    it('the subject list shows the periods and adds one through a sheet', async () => {
+        university()
+        open('/study')
+        expect(await screen.findByText('Winterklausuren')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Prüfungsphase hinzufügen' }))
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Sommer' } })
+        fireEvent.change(within(dialog).getByLabelText('Beginn'), { target: { value: inDays(200) } })
+        fireEvent.change(within(dialog).getByLabelText('Ende'), { target: { value: inDays(214) } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/exam-periods`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/exam-periods`, 'POST')[0])).toEqual({ name: 'Sommer', startsOn: inDays(200), endsOn: inDays(214) })
+        expect(await screen.findByText('Sommer')).toBeTruthy()
+    })
+
+    it('the list is not there in school mode', async () => {
+        open('/study')
+        await screen.findByText('Mathe')
+        expect(screen.queryByText('Prüfungsphasen')).toBeNull()
+    })
+})
+
+describe('semesters and credits (university mode)', () => {
+    const university = () => { settings.studyMode = 'university' }
+    const sem = (id, name, extra = {}) => ({ id, name, startsOn: null, endsOn: null, archived: false, ...extra })
+
+    it('groups the subjects by semester, the running one first, archived ones folded away, with the weighted average', async () => {
+        university()
+        semesters = [sem(1, 'SoSe 27', { startsOn: inDays(100) }), sem(2, 'WiSe 26/27', { startsOn: inDays(-30), endsOn: inDays(60) }), sem(3, 'SoSe 26', { archived: true })]
+        subjects = [
+            { ...subjects[0], semesterId: 2, credits: 7.5 },
+            { ...subjects[1], semesterId: null, credits: null },
+            { id: 3, name: 'Chemie', emoji: null, color: 'red', archived: true, nextGoal: null, semesterId: 3, credits: 5 },
+        ]
+        average = { grade: 2.3, credits: 12.5 }
+        open('/study')
+        expect(await screen.findByText('Gewichteter Schnitt Ø 2,3 · 12,5 ECTS')).toBeTruthy()
+        const titles = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+        expect(titles.slice(0, 3)).toEqual(['WiSe 26/27', 'SoSe 27', 'Ohne Semester'])
+        expect(within(screen.getByText('WiSe 26/27').closest('section')).getByText('7,5 ECTS')).toBeTruthy()
+        expect(within(screen.getByText('SoSe 27').closest('section')).getByText('Noch kein Fach in diesem Semester')).toBeTruthy()
+        expect(within(screen.getByText('Ohne Semester').closest('section')).getByText('Physik')).toBeTruthy()
+        expect(screen.queryByText('SoSe 26')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: /Archivierte Fächer/ }))
+        expect(screen.getByText('SoSe 26')).toBeTruthy()
+        expect(screen.getByText('Chemie')).toBeTruthy()
+    })
+
+    it('adds a semester through its sheet; a new subject joins the semester shown first', async () => {
+        university()
+        open('/study')
+        fireEvent.click(await screen.findByRole('button', { name: 'Semester hinzufügen' }))
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'WiSe 26/27' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/semesters`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/semesters`, 'POST')[0])).toEqual({ name: 'WiSe 26/27', startsOn: null, endsOn: null })
+        expect(await screen.findByRole('heading', { name: 'WiSe 26/27' })).toBeTruthy()
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        fireEvent.change(screen.getByLabelText('Name des Fachs'), { target: { value: 'Statistik' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Fach' }))
+        await waitFor(() => expect(calls(`${BASE}/subjects`, 'POST')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/subjects`, 'POST')[0])).toEqual({ name: 'Statistik', semesterId: 30 })
+    })
+
+    it('archiving a semester from its sheet sends archived and reads the subjects again', async () => {
+        university()
+        semesters = [sem(2, 'WiSe 26/27')]
+        const base = apiFetch.getMockImplementation()
+        apiFetch.mockImplementation(async (url, options = {}) => (url === `${BASE}/semesters/2` ? { ...semesters[0], archived: true } : base(url, options)))
+        open('/study')
+        fireEvent.click(await screen.findByRole('button', { name: 'Semester bearbeiten: WiSe 26/27' }))
+        const dialog = await screen.findByRole('dialog')
+        const before = calls(`${BASE}/subjects`).length
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Archivieren' }))
+        await waitFor(() => expect(calls(`${BASE}/semesters/2`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/semesters/2`, 'PATCH')[0])).toEqual({ archived: true })
+        await waitFor(() => expect(calls(`${BASE}/subjects`).length).toBeGreaterThan(before))
+    })
+
+    it('the subject sheet sets semester and credits', async () => {
+        university()
+        semesters = [sem(2, 'WiSe 26/27'), sem(3, 'SoSe 26', { archived: true })]
+        open('/study/1')
+        fireEvent.click(await screen.findByRole('button', { name: 'Fach bearbeiten' }))
+        const dialog = await screen.findByRole('dialog')
+        const picker = await within(dialog).findByLabelText('Semester')
+        await waitFor(() => expect(within(picker).getByRole('option', { name: 'WiSe 26/27' })).toBeTruthy())
+        expect(within(picker).queryByRole('option', { name: 'SoSe 26' })).toBeNull()
+        fireEvent.change(picker, { target: { value: '2' } })
+        const credits = within(dialog).getByLabelText('Credits (ECTS)')
+        fireEvent.change(credits, { target: { value: '61' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        expect(await within(dialog).findByText('Credits gehen von 0 bis 60.')).toBeTruthy()
+        fireEvent.change(credits, { target: { value: '7,5' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+        await waitFor(() => expect(calls(`${BASE}/subjects/1`, 'PATCH')).toHaveLength(1))
+        expect(bodyOf(calls(`${BASE}/subjects/1`, 'PATCH')[0])).toEqual({ semesterId: 2, credits: 7.5 })
+    })
+
+    it('school mode has no semesters, credits or weighted average', async () => {
+        open('/study')
+        await screen.findByText('Mathe')
+        expect(screen.queryByRole('button', { name: 'Semester hinzufügen' })).toBeNull()
+        expect(screen.queryByText(/Gewichteter Schnitt/)).toBeNull()
+        expect(calls(`${BASE}/semesters`)).toHaveLength(0)
     })
 })

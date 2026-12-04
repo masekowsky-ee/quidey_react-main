@@ -16,8 +16,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // raise both for every release in Google Play (versionCode by 1)
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 4
+        versionName "1.0.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -58,6 +58,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Quidey Pro through Google Play (BillingPlugin), sign in with Google (GoogleSignInPlugin)
     implementation "com.android.billingclient:billing:$playBillingVersion"
+    // in-app updates (UpdatePlugin)
+    implementation "com.google.android.play:app-update:$playAppUpdateVersion"
     implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
     implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"
     implementation "com.google.android.libraries.identity.googleid:googleid:$googleIdVersion"

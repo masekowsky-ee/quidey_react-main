@@ -1,15 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft } from '../../features/study/goalDraft';
+import { goalDraftFor, writeGoalDraft, clearGoalDraft, readGoalDraft, forgetSyllabusTopics } from '../../features/study/goalDraft';
 import {
-    fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts,
-    selectSubjects, selectStudySettings,
+    fetchSubjects, fetchStudySettings, saveSubject, createGoal, deletePart, estimateParts, planExam,
+    fetchExamPeriods, selectSubjects, selectStudySettings, selectExamPeriods, selectIsUniversity,
 } from '../../features/study/study';
 import { parseParts, pageCount, MAX_PARTS } from '../../features/study/parseParts';
 import { useFocusOnArrival } from '../../features/layout/dragDismiss';
 import { fill, toInputDate } from '../../features/helperFunction';
 import { showToast } from '../../features/toast/toast';
+import { useAiQuota, left } from '../../features/ai/ai';
+import { useProOn } from '../../features/pro/flag';
+import { hhmm } from '../../features/calendar/calendar';
 import { useTranslation } from '../../i18n/useTranslation';
 import { ShapePicker } from './GoalShape.jsx';
 import { FormSheet } from '../QuickAdd.jsx';
@@ -29,6 +32,8 @@ const SUBJECT_MAX = 60;
 const NEW_SUBJECT = 'new';
 const DEFAULT_MINUTES = { exam: 120, assignment: 180, presentation: 90, other: 120 };
 const DEBOUNCE_MS = 400;
+// the server's limit for "Mit KI planen": an exam's goal has room for 39 topics beside its review part
+const AI_TOPICS_MAX = MAX_PARTS - 1;
 
 // The same rule as the server: 15 % of the other estimates, 60-240 (shown only; the server adds the part)
 const reviewMinutes = (minutes) => Math.min(240, Math.max(60, Math.round(minutes.reduce((s, m) => s + m, 0) * 0.15)));
@@ -41,7 +46,12 @@ export default function GoalSheet({ subjectId = null, onClose }) {
     const [created, setCreatedState] = useState(null);
     // the sheet's close handler may be an older closure: read the goal from a ref
     const createdRef = useRef(null);
-    const setCreated = (goal) => { createdRef.current = goal; setCreatedState(goal); };
+    const setCreated = (goal) => {
+        createdRef.current = goal;
+        setCreatedState(goal);
+        // the exam a scanned syllabus waited for is made: its "Prüfung planen" goes
+        if (goal?.kind === 'exam') forgetSyllabusTopics(goal.subjectId);
+    };
     const finish = () => {
         clearGoalDraft();
         if (createdRef.current) navigate(`/study/goals/${createdRef.current.id}`);
@@ -62,6 +72,8 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     const errorText = useStudyError();
     const subjects = useSelector(selectSubjects).filter(s => !s.archived);
     const settings = useSelector(selectStudySettings);
+    const isUniversity = useSelector(selectIsUniversity);
+    const periods = useSelector(selectExamPeriods);
     const nameRef = useRef(null);
     useFocusOnArrival(nameRef);
 
@@ -70,7 +82,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     const [step, setStep] = useState(draft ? Math.min(draft.step ?? 1, 2) : 1);
     const [fields, setFields] = useState(() => ({
         // planMode null: not picked yet, see `planMode` below
-        kind: 'exam', name: '', subject: subjectId == null ? '' : String(subjectId), newSubject: '', due: '', dueTime: '', studyFrom: '', studyTo: '', planMode: null, shape: null,
+        kind: 'exam', name: '', subject: subjectId == null ? '' : String(subjectId), newSubject: '', due: '', examPeriodId: '', dueTime: '', studyFrom: '', studyTo: '', planMode: null, shape: null,
         ...(draft?.fields ?? {}),
     }));
     const set = (changes) => { setFields(prev => ({ ...prev, ...changes })); setError(null); };
@@ -87,8 +99,13 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
     // AI answers per part name for the sheet's lifetime (null: asked, no AI answer): a name is sent to the AI once
     const aiCache = useRef({});
     const [aiRunning, setAiRunning] = useState(false);
+    // "Mit KI planen": free accounts a few a month, Pro a few a day (GET /api/ai/quota examPlan)
+    const examPlan = useAiQuota()?.examPlan;
+    const proOn = useProOn();
 
     useStudyLoad((d) => [d(fetchSubjects()), !settings && d(fetchStudySettings())]);
+    // the mode arrives with the settings: the periods are asked for once it says university
+    useStudyLoad((d) => [isUniversity && d(fetchExamPeriods())], isUniversity);
 
     useEffect(() => {
         if (created) { clearGoalDraft(); return; }
@@ -189,6 +206,16 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
         [name]: { minutes: Math.min(MAX, Math.max(MIN, (prev[name]?.minutes ?? DEFAULT_MINUTES[fields.kind]) + delta)), source: 'manual' },
     }));
 
+    // a period gives the date its first day, unless the date was set by hand (empty or the previous period's day)
+    const pickPeriod = (value) => {
+        const next = periods.find(p => String(p.id) === value);
+        const prev = periods.find(p => String(p.id) === fields.examPeriodId);
+        const followsPeriod = !fields.due || fields.due === prev?.startsOn;
+        set({ examPeriodId: value, ...(followsPeriod ? { due: next?.startsOn ?? '' } : {}) });
+    };
+    const periodField = () => (fields.examPeriodId && periods.some(p => String(p.id) === fields.examPeriodId)
+        ? { examPeriodId: Number(fields.examPeriodId) } : {});
+
     const step1Valid = fields.name.trim() && fields.due >= today && (inline ? fields.newSubject.trim() : subject);
 
     const dateOnly = planMode === 'none';
@@ -232,7 +259,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
             const id = await resolveSubject();
             if (id === undefined) return;
             const goal = await dispatch(createGoal({
-                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due,
+                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due, ...periodField(),
                 ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode: 'none',
                 ...(fields.shape ? { shape: fields.shape } : {}), parts: [],
             }));
@@ -259,7 +286,7 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
             const id = await resolveSubject();
             if (id === undefined) return;
             const goal = await dispatch(createGoal({
-                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due,
+                subjectId: id, kind: fields.kind, name: fields.name.trim(), due: fields.due, ...periodField(),
                 ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode, ...windowFields(),
                 ...(fields.shape ? { shape: fields.shape } : {}),
                 parts: rows.map(r => ({ name: r.name, estimateMinutes: r.minutes, estimateSource: r.source })),
@@ -277,6 +304,38 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
             setBusy(false);
         }
     };
+
+    // the AI estimates the topics, the server makes and plans the goal: it opens right away
+    const planWithAi = async () => {
+        if (names.length === 0) return;
+        setBusy(true);
+        setError(null);
+        try {
+            const latest = settings ?? await dispatch(fetchStudySettings());
+            if (planMode === 'slots' && !(latest?.windows?.length > 0)) {
+                setNoWindows(true);
+                setStep(3);
+                return;
+            }
+            const id = await resolveSubject();
+            if (id === undefined) return;
+            const { goal, planned } = await dispatch(planExam({
+                subjectId: id, due: fields.due, topics: names.slice(0, AI_TOPICS_MAX), name: fields.name.trim(), ...periodField(),
+                ...(fields.dueTime ? { dueTime: fields.dueTime } : {}), planMode, ...windowFields(),
+                ...(fields.shape ? { shape: fields.shape } : {}), review: reviewOn,
+            }));
+            if (!planned) dispatch(showToast(t('studyAiPlanNotPlanned')));
+            setCreated(goal);
+            done();
+        } catch (err) {
+            // QUOTA_REACHED: the allowance is read again and the line below the button says so
+            if (err.code !== 'QUOTA_REACHED') setError(String(err.code).startsWith('AI_') ? t('studyAiPlanFailed') : errorText(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const aiPlansLeft = left(examPlan);
+    const aiPlanReset = examPlan?.resetsAt ? new Date(examPlan.resetsAt) : null;
 
     const kindId = useId();
     return (
@@ -312,6 +371,15 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
                     <label className={own.field}>
                         <span className={own.label}>{t('studyNewSubjectName')}</span>
                         <input type="text" value={fields.newSubject} maxLength={SUBJECT_MAX} onChange={(e) => set({ newSubject: e.target.value })} />
+                    </label>
+                )}
+                {isUniversity && periods.length > 0 && (
+                    <label className={own.field}>
+                        <span className={own.label}>{t('studyExamPeriodPick')}</span>
+                        <select value={fields.examPeriodId} onChange={(e) => pickPeriod(e.target.value)}>
+                            <option value="">{t('studyExamPeriodNone')}</option>
+                            {periods.map(p => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
+                        </select>
                     </label>
                 )}
                 <div className={own.two}>
@@ -379,6 +447,19 @@ function GoalForm({ sheet, close, subjectId, created, setCreated, done }) {
                     </div>
                 )}
                 {aiFailed && <p className={own.notice} role="status">{t('studyAiFailed')}</p>}
+                {exam && examPlan?.available && (
+                    <div>
+                        <button type="button" className={styles.btn} data-tip="ai-exam-plan" disabled={busy || names.length === 0 || aiPlansLeft === 0} onClick={planWithAi}>
+                            {t('studyAiPlan')}
+                        </button>
+                        <p className={own.hint} role="status">
+                            {aiPlansLeft > 0
+                                ? fill(t(`studyAiPlanLeft_${examPlan.period}`), { n: aiPlansLeft, max: examPlan.max })
+                                : fill(t(`studyAiPlanNoneLeft_${examPlan.period}`), { time: aiPlanReset ? hhmm(aiPlanReset) : '0:00' })}
+                            {aiPlansLeft === 0 && examPlan.period === 'month' && proOn && <> <Link to="/pro">{t('statsFreeHintLink')}</Link></>}
+                        </p>
+                    </div>
+                )}
                 {(names.length > 0 || reviewMin > 0) && (
                     <ul className={own.rows}>
                         {rows.map(row => <EstimateRow key={row.name} row={row} kind={fields.kind} onChange={change} />)}

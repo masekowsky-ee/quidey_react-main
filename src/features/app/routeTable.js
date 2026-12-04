@@ -26,10 +26,10 @@ export const ROUTES = [
   { path: '/inbox', page: 'Inbox' },
   { path: '/feedback', page: 'Feedback' },
   { path: '/together/:id', page: 'SharedSession' },
-  { path: '/family/:id', page: 'FamilyPage' },
+  { path: '/family/:id', page: 'FamilyPage', guard: 'tester' },
   { path: '/admin', page: 'Admin', guard: 'admin' },
   { path: '/tester', page: 'Tester', guard: 'tester' },
-  { path: '/arcade', page: 'ArcadePage' },
+  { path: '/arcade', page: 'ArcadePage', guard: 'tester' },
   { path: '/pro', page: 'ProPage', guard: 'pro' },
   { path: '/beta', page: 'BetaGate', guard: 'beta' },
 ];

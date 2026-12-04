@@ -19,9 +19,11 @@ import { pinCardNote, clearCardNote } from '../features/home/cardNote.js'
 import DayPlan from './home/DayPlan.jsx'
 import TitleRow from './home/TitleRow.jsx'
 import FocusSheet from './home/FocusSheet.jsx'
+import NextStep from './home/NextStep.jsx'
 import ReplanCard from './study/ReplanCard.jsx'
 import { DESKTOP_QUERY, useMediaQuery } from '../features/layout/breakpoints.js'
 import { isEvent } from '../features/tasks/kinds.js'
+import { selectListedTasks } from '../features/tasks/taskAction.js'
 import { selectHasMax } from '../features/pro/pro.js'
 import { useTranslation } from '../i18n/useTranslation.js'
 import { DEFAULT_UI_VARIANT, useUiVariant } from '../features/tester/variants.js'
@@ -41,7 +43,7 @@ export default function Home(){
     const { t } = useTranslation();
     const desktop = useMediaQuery(DESKTOP_QUERY);
 
-    const tasks = useSelector(state => state.task.tasks);
+    const tasks = useSelector(selectListedTasks);
     const hasMax = useSelector(selectHasMax);
     const sharedTasks = useSelector(selectSharedSoloTasks);
     const showSharedTasks = useSelector(state => state.settings.showSharedTasks);
@@ -177,6 +179,7 @@ export default function Home(){
     if (uiVariant === DEFAULT_UI_VARIANT) return (
         <div className={styles.page} data-part="home">
             <TitleRow tasks={listedTasks} focusTask={activeTask} sentence />
+            <NextStep />
             <ReplanCard />
             <TaskInvites />
             {groupForm}
@@ -231,7 +234,7 @@ export default function Home(){
                     {uiVariant === 'lesesaal' && <Seats />}
                 </aside>
             </div>
-            {/* folded in the bottom left (the add button, from App, is in the bottom right); Max accounts have
+            {/* folded in the bottom left (the add button, from App, is in the bottom right); Pro accounts have
                 the assistant's button there instead, and the Fokusraum and the focus sheet for the timer */}
             {!desktop && !hasMax && timerPanel}
         </div>

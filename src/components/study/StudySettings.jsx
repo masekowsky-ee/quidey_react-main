@@ -9,6 +9,7 @@ import styles from './Study.module.css';
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SESSION_RANGE = [15, 180];
 const DAILY_RANGE = [15, 720];
+const WEIGHT_RANGE = [0, 100];
 
 let nextKey = 0;
 const withKeys = (windows = []) => windows.map(w => ({ ...w, key: ++nextKey }));
@@ -23,7 +24,9 @@ function Form({ settings }) {
     const [sessionMinutes, setSessionMinutes] = useState(String(settings.sessionMinutes));
     const [dailyMaxMinutes, setDailyMaxMinutes] = useState(String(settings.dailyMaxMinutes));
     const [aiAuto, setAiAuto] = useState(settings.aiAuto);
+    const [studyMode, setStudyMode] = useState(settings.studyMode ?? 'school');
     const [gradeScale, setGradeScale] = useState(settings.gradeScale ?? 'points');
+    const [writtenWeight, setWrittenWeight] = useState(String(settings.gradeWrittenWeight ?? 50));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const [saved, setSaved] = useState(false);
@@ -36,7 +39,7 @@ function Form({ settings }) {
     const edit = (key, field, value) => touch(() => setWindows(list => list.map(w => (w.key === key ? { ...w, [field]: value } : w))));
 
     const save = async () => {
-        if (!inRange(sessionMinutes, SESSION_RANGE) || !inRange(dailyMaxMinutes, DAILY_RANGE)) {
+        if (!inRange(sessionMinutes, SESSION_RANGE) || !inRange(dailyMaxMinutes, DAILY_RANGE) || !inRange(writtenWeight, WEIGHT_RANGE)) {
             setError('studyError_invalid_input');
             return;
         }
@@ -50,6 +53,8 @@ function Form({ settings }) {
                 dailyMaxMinutes: Number(dailyMaxMinutes),
                 aiAuto,
                 gradeScale,
+                gradeWrittenWeight: Number(writtenWeight),
+                studyMode,
             }));
             setSaved(true);
             // the setup changed (spec §3): with a goal being planned, the preview opens (ruling 30)
@@ -105,6 +110,17 @@ function Form({ settings }) {
                 <NumberField label={t('studyDailyMax')} value={dailyMaxMinutes} range={DAILY_RANGE}
                     onChange={(v) => touch(() => setDailyMaxMinutes(v))} />
             </Row>
+            <Row title={t('studyMode')} hint={t('studyModeHint')}>
+                <div className={ui.segmented} role="radiogroup" aria-label={t('studyMode')}>
+                    {['school', 'university'].map(mode => (
+                        <button key={mode} type="button" role="radio" aria-checked={studyMode === mode}
+                            className={studyMode === mode ? ui.segmentActive : undefined}
+                            onClick={() => touch(() => setStudyMode(mode))}>
+                            {t(`studyMode_${mode}`)}
+                        </button>
+                    ))}
+                </div>
+            </Row>
             <Row title={t('studyGradeScale')} hint={t('studyGradeScaleHint')}>
                 <div className={ui.segmented} role="radiogroup" aria-label={t('studyGradeScale')}>
                     {['points', 'marks'].map(scale => (
@@ -115,6 +131,10 @@ function Form({ settings }) {
                         </button>
                     ))}
                 </div>
+            </Row>
+            <Row title={t('gradeShareSetting')} hint={t('gradeShareSettingHint')}>
+                <NumberField label={t('gradeShareSetting')} value={writtenWeight} range={WEIGHT_RANGE} unit="%"
+                    onChange={(v) => touch(() => setWrittenWeight(v))} />
             </Row>
             {settings.aiAvailable && (
                 <Row title={t('studyAiAuto')} hint={t('studyAiAutoHint')}>
@@ -146,13 +166,13 @@ function Row({ title, hint, children }) {
     );
 }
 
-function NumberField({ label, value, range, onChange }) {
+function NumberField({ label, value, range, onChange, unit }) {
     const { t } = useTranslation();
     return (
         <span className={styles.field}>
             <input type="number" inputMode="numeric" className={styles.number} min={range[0]} max={range[1]} step="5"
                 value={value} aria-label={label} onChange={(e) => onChange(e.target.value)} />
-            <span className={styles.unit}>{t('studyMinutes')}</span>
+            <span className={styles.unit}>{unit ?? t('studyMinutes')}</span>
         </span>
     );
 }

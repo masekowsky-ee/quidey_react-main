@@ -1,9 +1,12 @@
-// Collections (testers first): things that belong together, whatever they are. Tasks, events
+// Collections, the workspace: things that belong together, whatever they are. Tasks, events
 // and notes in one place ("Klausur Mathe": the exam, the tasks to learn for it, the formula
 // sheet). Made from either side: on /collections, or from a task's / event's editor and a note
 // ("In Sammlung"), which starts a new one named after it. One thing can be in several.
+// Every subject has its own (subjectId), which also shows the subject's goals and the tasks
+// planned for them (goals, plannedTaskIds: the server reads them live, they aren't items).
 // API under /api/tester/collections; the server answers every change with the whole collection:
-// { id, name, emoji, color, description, items: [{ kind: 'task' | 'note', id, addedAt }] }.
+// { id, name, emoji, color, description, items: [{ kind: 'task' | 'note', id, addedAt }],
+//   subjectId, goals: [{ id, name, kind, due, status }], plannedTaskIds: [id] }.
 
 import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -93,15 +96,26 @@ export function collectionContents(collection, tasks, notes) {
         tasks: all.filter(task => task.kind !== 'event')
             .sort((a, b) => Number(a.done) - Number(b.done) || String(a.due ?? '9999').localeCompare(String(b.due ?? '9999'))),
         notes: entries.filter(item => item.kind === 'note').map(item => byNote.get(item.id)),
+        goals: (collection.goals ?? []).map(goal => ({ ...goal, done: goal.status !== 'active' })),
+        // one put in by hand as well shows once, among the tasks
+        planned: (collection.plannedTaskIds ?? []).filter(id => !hasItem(collection, { kind: 'task', id })).map(id => byTask.get(id)).filter(Boolean),
     };
 }
 
-export function useCollections() {
+// subject collections first, the rest as the server orders them
+export const subjectsFirst = (list) => [...list].sort((a, b) => Boolean(b.subjectId) - Boolean(a.subjectId));
+
+// fresh: load them again on mount, for pages that show what changes elsewhere (a new subject's
+// collection, its goals and planned tasks)
+export function useCollections({ fresh = false } = {}) {
     const dispatch = useDispatch();
     const loaded = useSelector(selectCollectionsLoaded);
     useEffect(() => {
         if (!loaded) quietly(dispatch(fetchCollections()));
     }, [loaded, dispatch]);
+    useEffect(() => {
+        if (fresh) quietly(dispatch(fetchCollections()));
+    }, [fresh, dispatch]);
     return useSelector(selectCollections);
 }
 

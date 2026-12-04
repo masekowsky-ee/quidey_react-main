@@ -7,6 +7,10 @@ import { apiFetch, CACHE_MEDIUM } from '../api/api';
 import { track } from '../usage/usage';
 import { refreshTasks } from '../tasks/taskAction';
 import { quietly } from '../api/quietly';
+import { refreshAiQuota } from '../ai/ai';
+import { setFocusTask, startFocus } from '../session/sessionAction';
+import { clearCardNote } from '../home/cardNote';
+import { forgetSyllabusTopics } from './goalDraft';
 
 const SET_SUBJECTS = 'STUDY_SET_SUBJECTS';
 const SUBJECT_SAVED = 'STUDY_SUBJECT_SAVED';
@@ -16,8 +20,13 @@ const GOAL_REMOVED = 'STUDY_GOAL_REMOVED';
 const SETTINGS_SET = 'STUDY_SETTINGS_SET';
 const STATUS_SET = 'STUDY_STATUS_SET';
 const PREVIEW_SET = 'STUDY_PREVIEW_SET';
+const PERIODS_SET = 'STUDY_PERIODS_SET';
+const PERIOD_SAVED = 'STUDY_PERIOD_SAVED';
+const PERIOD_REMOVED = 'STUDY_PERIOD_REMOVED';
+const SEMESTERS_SET = 'STUDY_SEMESTERS_SET';
+const GRADES_SET = 'STUDY_GRADES_SET';
 
-const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null };
+const initialState = { subjects: [], goals: {}, settings: null, status: null, preview: null, examPeriods: [], semesters: [], average: null, grades: [] };
 
 export default function studyReducer(state = initialState, action) {
     switch (action.type) {
@@ -56,6 +65,25 @@ export default function studyReducer(state = initialState, action) {
             return { ...state, status: action.payload };
         case PREVIEW_SET:
             return { ...state, preview: action.payload };
+        case PERIODS_SET:
+            return { ...state, examPeriods: action.payload };
+        case PERIOD_SAVED: {
+            const saved = action.payload;
+            const known = state.examPeriods.some(p => p.id === saved.id);
+            const list = known ? state.examPeriods.map(p => (p.id === saved.id ? saved : p)) : [...state.examPeriods, saved];
+            return { ...state, examPeriods: list.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.id - b.id) };
+        }
+        case PERIOD_REMOVED:
+            return {
+                ...state,
+                examPeriods: state.examPeriods.filter(p => p.id !== action.payload),
+                // the server keeps a period's goals and clears the link
+                goals: Object.fromEntries(Object.entries(state.goals).map(([id, g]) => [id, g.examPeriodId === action.payload ? { ...g, examPeriodId: null } : g])),
+            };
+        case GRADES_SET:
+            return { ...state, grades: action.payload };
+        case SEMESTERS_SET:
+            return { ...state, semesters: action.payload.semesters, average: action.payload.average };
         default:
             return state;
     }
@@ -91,12 +119,105 @@ export const saveSubject = (id, data) => async (dispatch) => {
     return subject;
 };
 
+// ---------- grades without a goal (oral grades, quizzes): { id, subjectId, name, kind: written | oral, grade, day } ----------
+export const fetchGrades = () => async (dispatch) => {
+    const list = await apiFetch(`${BASE}/grades`);
+    dispatch({ type: GRADES_SET, payload: list });
+    return list;
+};
+
+// id null: a new one. The subjects' means change with it, so they are read again.
+export const saveGrade = (id, data) => async (dispatch) => {
+    const grade = await apiFetch(id == null ? `${BASE}/grades` : `${BASE}/grades/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    await Promise.all([dispatch(fetchGrades()), quietly(dispatch(fetchSubjects()))]);
+    return grade;
+};
+
+export const deleteGrade = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/grades/${id}`, send('DELETE'));
+    await Promise.all([dispatch(fetchGrades()), quietly(dispatch(fetchSubjects()))]);
+};
+
+// a subject's name as the server keeps it (≤ 60 characters), and the one of mine with that name in any case
+export const subjectName = (name) => name.trim().slice(0, 60);
+export const findSubject = (subjects, name) => subjects.find(s => s.name.toLowerCase() === subjectName(name).toLowerCase());
+
+// The subject of this name, else a new one: its id. Rejects like saveSubject (LIMIT_REACHED when the free plan is full).
+export const subjectByName = (name) => async (dispatch) => {
+    const same = findSubject(await dispatch(fetchSubjects()), name);
+    // a new exam in an archived subject would be hidden and never planned
+    if (same?.archived) await dispatch(saveSubject(same.id, { archived: false }));
+    return same ? same.id : (await dispatch(saveSubject(null, { name: subjectName(name) }))).id;
+};
+
+// An exam from quick entry ("Mathe Klausur 12.2"): a goal of kind exam that is only its date, in the subject of
+// that name (made when there is none). Its calendar entry is a task: the list is read again.
+export const createExamEntry = ({ subject, name, due }) => async (dispatch) => {
+    const subjectId = await dispatch(subjectByName(subject));
+    const goal = await dispatch(createGoal({ subjectId, kind: 'exam', name, due, planMode: 'none', parts: [] }));
+    // the exam a scanned syllabus waited for is there now (as in GoalSheet)
+    forgetSyllabusTopics(subjectId);
+    await reloadTasks(dispatch);
+    return goal;
+};
+
 export const deleteSubject = (id) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/subjects/${id}`, send('DELETE'));
     dispatch({ type: SUBJECT_REMOVED, payload: id });
     if (result.removedSessions) await reloadTasks(dispatch);
     return result;
 };
+
+// ---------- exam periods (university mode) ----------
+export const fetchExamPeriods = () => async (dispatch) => {
+    const list = await apiFetch(`${BASE}/exam-periods`);
+    dispatch({ type: PERIODS_SET, payload: list });
+    return list;
+};
+
+// id null: a new period. { name, startsOn, endsOn } (a change may send only some)
+export const saveExamPeriod = (id, data) => async (dispatch) => {
+    const period = await apiFetch(id == null ? `${BASE}/exam-periods` : `${BASE}/exam-periods/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    dispatch({ type: PERIOD_SAVED, payload: period });
+    return period;
+};
+
+export const deleteExamPeriod = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/exam-periods/${id}`, send('DELETE'));
+    dispatch({ type: PERIOD_REMOVED, payload: id });
+};
+
+// ---------- semesters (university mode) ----------
+// { semesters: [{ id, name, startsOn, endsOn, archived }], average: { grade, credits } } (grade in the account's scale)
+export const fetchSemesters = () => async (dispatch) => {
+    const answer = await apiFetch(`${BASE}/semesters`);
+    dispatch({ type: SEMESTERS_SET, payload: answer });
+    return answer;
+};
+
+// id null: a new semester. { name, startsOn?, endsOn?, archived? }. Archiving moves its subjects along
+// and deleting unlinks them on the server, so both lists are read again.
+export const saveSemester = (id, data) => async (dispatch) => {
+    const semester = await apiFetch(id == null ? `${BASE}/semesters` : `${BASE}/semesters/${id}`, send(id == null ? 'POST' : 'PATCH', data));
+    await Promise.all([dispatch(fetchSemesters()), data.archived !== undefined && dispatch(fetchSubjects())]);
+    return semester;
+};
+
+export const deleteSemester = (id) => async (dispatch) => {
+    await apiFetch(`${BASE}/semesters/${id}`, send('DELETE'));
+    await Promise.all([dispatch(fetchSemesters()), dispatch(fetchSubjects())]);
+};
+
+// Active subjects by semester: [{ semester (null: none), subjects }]. Open semesters only, the one
+// running today first, then the server's order (newest first); subjects of no open semester last.
+export function semesterGroups(subjects, semesters, today) {
+    const open = semesters.filter(s => !s.archived);
+    const running = (s) => Boolean(s.startsOn && s.startsOn <= today && (!s.endsOn || today <= s.endsOn));
+    const ordered = [...open.filter(running), ...open.filter(s => !running(s))];
+    const groups = ordered.map(semester => ({ semester, subjects: subjects.filter(s => s.semesterId === semester.id) }));
+    const rest = subjects.filter(s => !open.some(m => m.id === s.semesterId));
+    return rest.length ? [...groups, { semester: null, subjects: rest }] : groups;
+}
 
 // ---------- goals ----------
 export const fetchGoal = (id) => async (dispatch) => {
@@ -112,11 +233,28 @@ export const fetchGoals = (subjectId) => async (dispatch) => {
     return list;
 };
 
-// { subjectId, kind, name, due, dueTime?, planMode, parts: [{ name, estimateMinutes, estimateSource? }] }
+// { subjectId, kind, name, due, examPeriodId?, dueTime?, planMode, parts: [{ name, estimateMinutes, estimateSource? }] }
 export const createGoal = (data) => async (dispatch) => {
     const goal = await apiFetch(`${BASE}/goals`, send('POST', data));
     dispatch({ type: GOALS_SET, payload: [goal] });
     return goal;
+};
+
+// "Mit KI planen": { subjectId, due, topics: [name] (≤ 39), name?, examPeriodId?, planMode?, dueTime?, studyFrom?,
+// studyTo?, shape?, review? }. The AI estimates the topics, the server makes the exam goal and plans it
+// (POST /api/ai/plan-exam): its sessions are new tasks. Resolves with { goal, planned } (planned false: the
+// planner refused, the goal has no sessions yet).
+// Rejects with QUOTA_REACHED (data: { period, resetsAt, max }) when no AI plan is left; the allowance is read again either way.
+export const planExam = (data) => async (dispatch) => {
+    try {
+        const { goal, planned } = await apiFetch('/api/ai/plan-exam', send('POST', data));
+        dispatch({ type: GOALS_SET, payload: [goal] });
+        track('study_plan_applied');
+        await reloadTasks(dispatch);
+        return { goal, planned };
+    } finally {
+        refreshAiQuota();
+    }
 };
 
 export const updateGoal = (id, change) => async (dispatch) => {
@@ -224,6 +362,24 @@ export const applyPlan = (inputHash, moves = []) => async (dispatch, getState) =
     return { ok: true };
 };
 
+// "Mit KI kürzen", when a goal doesn't fit before its date: the AI proposes shorter estimates for its
+// open parts (POST /api/ai/goals/:id/shorten, one AI plan of the allowance). Nothing is written yet.
+// → { goalId, shortfall, availableMinutes, parts: [{ id, name, remaining, newRemaining, newEstimateMinutes, … }] }.
+// Rejects with QUOTA_REACHED, AI_*, or FITS (nothing is short any more).
+export const shortenPlan = (goalId) => async () => {
+    try {
+        return (await apiFetch(`/api/ai/goals/${goalId}/shorten`, send('POST'))).proposal;
+    } finally {
+        refreshAiQuota();
+    }
+};
+
+// The user took the proposal: the estimates are saved, then the preview is computed again (Übernehmen replans)
+export const applyShortening = (proposal) => async (dispatch) => {
+    for (const part of proposal.parts) await dispatch(updatePart(part.id, { estimateMinutes: part.newEstimateMinutes }));
+    return dispatch(fetchPlanPreview());
+};
+
 export const dismissBehind = (goalId) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/goals/${goalId}/dismiss`, send('POST'));
     await quietly(dispatch(fetchStudyStatus()));
@@ -238,6 +394,14 @@ export const studyNow = (partId) => async (dispatch) => {
     const result = await apiFetch(`${BASE}/parts/${partId}/now`, send('POST'));
     await reloadTasks(dispatch);
     return result;
+};
+
+// "Jetzt lernen" and into the focus room: Home's next-step card and the goal page both start it
+export const startStudyFocus = (partId) => async (dispatch) => {
+    const { task } = await dispatch(studyNow(partId));
+    clearCardNote();
+    dispatch(setFocusTask(task));
+    dispatch(startFocus());
 };
 
 // A planned session moved or made shorter by hand: { date?, time?, minutes? }. The server pins it
@@ -264,3 +428,8 @@ export const selectGoal = (id) => (state) => state.study.goals[id];
 export const selectStudyStatus = (state) => state.study.status;
 export const selectPlanPreview = (state) => state.study.preview;
 export const selectStudySettings = (state) => state.study.settings;
+export const selectExamPeriods = (state) => state.study.examPeriods;
+export const selectSemesters = (state) => state.study.semesters;
+export const selectSemesterAverage = (state) => state.study.average;
+export const selectGrades = (state) => state.study.grades;
+export const selectIsUniversity = (state) => state.study.settings?.studyMode === 'university';

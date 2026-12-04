@@ -19,6 +19,7 @@ import translations from '../i18n/translations'
 import FocusTimer from '../components/focus/FocusTimer'
 import NotesPage from '../components/notes/NotesPage'
 import Collections from '../components/collections/Collections'
+import SubjectView from '../components/study/SubjectView'
 import TaskEditor from '../components/calendar/TaskEditor'
 import GroupBtnContainer from '../components/GroupBtnContainer'
 import GroupForm from '../components/GroupForm'
@@ -317,6 +318,47 @@ describe('collections', () => {
         await act(async () => {})
         expect(screen.getByText(t('collectionAddTo'))).toBeTruthy()
         expect(apiFetch.mock.calls.some(([url]) => url === '/api/tester/collections')).toBe(true)
+    })
+})
+
+describe('collections as the workspace, one per subject', () => {
+    const tasks = [
+        { id: 20, name: 'Optik wiederholen', kind: 'task', due: '2030-06-01', done: false, isOwner: true, goal_part_id: 7 },
+        { id: 21, name: 'Formelblatt', kind: 'task', due: null, done: false, isOwner: true },
+    ]
+    const physics = {
+        id: 4, name: 'Physik', emoji: null, color: 'blue', description: '', subjectId: 2, items: [{ kind: 'task', id: 21 }],
+        goals: [{ id: 9, name: 'Klausur Optik', kind: 'exam', due: '2030-07-01', status: 'active' }], plannedTaskIds: [20],
+    }
+    const trip = { id: 5, name: 'Reise', emoji: null, color: null, description: '', subjectId: null, items: [], goals: [], plannedTaskIds: [] }
+
+    it("lists subject collections first; one shows its exams and planned tasks and can't be deleted", async () => {
+        serve({ 'GET /api/tester/collections': [trip, physics], 'GET /api/notebook': [] })
+        const store = makeStore({ tasks })
+        const { unmount } = wrap(<Routes><Route path="/collections" element={<Collections />} /></Routes>, store, '/collections')
+        await act(async () => {})
+        expect(screen.getAllByRole('link').map(link => link.getAttribute('href')).filter(href => href.startsWith('/collections/'))).toEqual(['/collections/4', '/collections/5'])
+        expect(screen.getByRole('link', { name: /Physik/ }).textContent).toContain('Klausur Optik')
+        unmount()
+
+        wrap(<Routes><Route path="/collections/:id" element={<Collections />} /></Routes>, store, '/collections/4')
+        await act(async () => {})
+        expect(screen.getByRole('link', { name: /Klausur Optik/ }).getAttribute('href')).toBe('/study/goals/9')
+        expect(screen.getByRole('region', { name: t('collectionSectionPlanned') }).textContent).toContain('Optik wiederholen')
+        expect(screen.getByRole('region', { name: t('collectionSectionTasks') }).textContent).toContain('Formelblatt')
+        expect(screen.queryByRole('button', { name: `${t('collectionDelete')}: Physik` })).toBeNull()
+    })
+
+    it("a subject's page links to its collection", async () => {
+        serve({
+            'GET /api/tester/collections': [trip, physics],
+            'GET /api/tester/study/subjects': [{ id: 2, name: 'Physik', emoji: null, color: 'blue', archived: false }],
+            'GET /api/tester/study/goals?subject=2': [],
+            'GET /api/tester/study/grades': [],
+        })
+        wrap(<SubjectView subjectId={2} />, makeStore({ tasks }))
+        await act(async () => {})
+        expect(screen.getByRole('link', { name: t('collectionOpenPage') }).getAttribute('href')).toBe('/collections/4')
     })
 })
 

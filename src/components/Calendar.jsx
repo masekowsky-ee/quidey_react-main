@@ -28,8 +28,9 @@ import TaskForm from './TaskForm.jsx';
 import { FormSheet } from './QuickAdd.jsx';
 import Icon from './icons.jsx';
 import { useMediaQuery } from '../features/layout/breakpoints';
-import { fetchSubjects, selectSubjects } from '../features/study/study';
+import { fetchStudySettings, fetchSubjects, selectIsUniversity, selectStudySettings, selectSubjects } from '../features/study/study';
 import { useUntisLessons, lessonBoxes, colorLessons, useShowLessons, setShowLessons, useUntisStatus } from '../features/untis/untis';
+import { useIcalLessons, useIcalStatus } from '../features/ical/ical';
 import { useRequireAccount } from '../features/auth/gate.js';
 import { quietly } from '../features/api/quietly';
 
@@ -91,14 +92,25 @@ export default function Calendar() {
     // my Untis timetable beside my own entries (read-only, features/untis/untis.js): a month around the shown day
     const untisConnected = useUntisStatus()?.connected;
     const showLessons = useShowLessons();
-    const lessons = useUntisLessons(!isShared && showLessons, dateKey(addDays(focusedDate, -31)), dateKey(addDays(focusedDate, 31)));
+    const untisLessons = useUntisLessons(!isShared && showLessons, dateKey(addDays(focusedDate, -31)), dateKey(addDays(focusedDate, 31)));
+    // in university mode the lectures from the iCal link (features/ical/ical.js), shown the same way
+    const studyLoaded = useSelector(selectStudySettings) !== null;
+    const isUniversity = useSelector(selectIsUniversity);
+    useEffect(() => {
+        if (!studyLoaded && !isShared) quietly(dispatch(fetchStudySettings()));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [studyLoaded, isShared]);
+    const icalConnected = Boolean(useIcalStatus(isUniversity && !isShared)?.connected) && isUniversity;
+    const lectures = useIcalLessons(isUniversity && !isShared && showLessons, dateKey(addDays(focusedDate, -31)), dateKey(addDays(focusedDate, 31)));
+    const lessons = useMemo(() => (lectures.length ? [...untisLessons, ...lectures] : untisLessons), [untisLessons, lectures]);
+    const timetableConnected = untisConnected || icalConnected;
     // the lessons carry their Lernen subject's colour
     const subjects = useSelector(selectSubjects);
     const lessonDays = useMemo(() => lessonBoxes(colorLessons(lessons, subjects), t('untisBoxName')), [lessons, subjects, t]);
     useEffect(() => {
-        if (untisConnected && !isShared) quietly(dispatch(fetchSubjects()));
+        if (timetableConnected && !isShared) quietly(dispatch(fetchSubjects()));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [untisConnected, isShared]);
+    }, [timetableConnected, isShared]);
     const tasks = useMemo(() => (lessonDays.length ? [...baseTasks, ...lessonDays] : baseTasks), [baseTasks, lessonDays]);
     const openDay = fromKey(params.get('day'));
     // the task to open in the day panel; a link can name one
@@ -372,7 +384,7 @@ export default function Calendar() {
                 <span className={styles.doneBox} aria-hidden="true" />
                 {t('showDoneTasks')}
             </button>
-            {untisConnected && !isShared &&
+            {timetableConnected && !isShared &&
                 <button type="button" className={`${styles.doneToggle} ${showLessons ? styles.doneToggleOn : ''}`}
                     aria-pressed={showLessons} onClick={() => setShowLessons(!showLessons)}>
                     <span className={styles.doneBox} aria-hidden="true" />

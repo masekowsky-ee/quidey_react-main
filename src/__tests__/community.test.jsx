@@ -156,7 +156,7 @@ describe('Gemeinschaft page', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Sozial' })).toBeInTheDocument()
         expect(screen.getByText('Level 3 · Keimling · noch 155 XP bis Level 4')).toBeInTheDocument()
         const tabs = screen.getByRole('navigation', { name: 'Bereiche von Sozial' })
-        expect(within(tabs).getAllByRole('link').map(link => link.textContent)).toEqual(['Feed', 'Fortschritt', 'Sitzungen', 'Freunde', 'Family'])
+        expect(within(tabs).getAllByRole('link').map(link => link.textContent)).toEqual(['Feed', 'Fortschritt', 'Sitzungen', 'Freunde'])
         expect(within(tabs).getByRole('link', { name: 'Fortschritt' })).toHaveAttribute('href', '/community/progress')
         expect(screen.queryByRole('progressbar', { name: '520 von 675 XP' })).not.toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Heute' })).not.toBeInTheDocument()
@@ -229,10 +229,12 @@ describe('Gemeinschaft page', () => {
         expect(screen.getByRole('link', { name: 'Freund:innen finden' })).toHaveAttribute('href', '/community/friends?tab=add')
     })
 
-    it('the family tab is for everybody; an unknown tab leads to the feed', async () => {
+    it('the family tab is for testers; an unknown tab, or the family tab for anyone else, leads to the feed', async () => {
         api(COMMUNITY)
-        await renderCommunity('/community/family')
+        await renderCommunity('/community/family', { tester: true })
         expect(screen.getByTestId('where')).toHaveTextContent('/community/family')
+        await renderCommunity('/community/family')
+        expect(screen.getAllByTestId('where').at(-1)).toHaveTextContent(/^\/community$/)
         await renderCommunity('/community/nothing')
         expect(screen.getAllByTestId('where').at(-1)).toHaveTextContent(/^\/community$/)
     })

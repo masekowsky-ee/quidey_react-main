@@ -7,6 +7,7 @@ import {
 import { fill, toInputDate } from '../../features/helperFunction';
 import { useTranslation } from '../../i18n/useTranslation';
 import PlanPreview from './PlanPreview.jsx';
+import EndedGoalCard from './EndedGoalCard.jsx';
 import { useStudyLoad } from './useStudyLoad.js';
 import styles from './Study.module.css';
 import { read, write } from '../../features/storedSetting';
@@ -72,6 +73,7 @@ function ReplanCardContent() {
                 </section>
             )}
             {preview && <PlanPreview onDone={done} />}
+            <EndedGoalCard />
         </>
     );
 }

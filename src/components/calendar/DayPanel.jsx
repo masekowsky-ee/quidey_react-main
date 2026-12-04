@@ -2,7 +2,7 @@ import styles from '../CalendarDay.module.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../../i18n/useTranslation';
-import { displayName, fill, isOverdue, mondayIndex, sameDay } from '../../features/helperFunction';
+import { displayName, fill, isOverdue, isPassedSession, mondayIndex, sameDay } from '../../features/helperFunction';
 import { addDays, dateKey, formatFocus, minutesOfDay, prioLevel, timeText, prioClasses } from '../../features/calendar/calendar';
 import { snapMinutes, useTimelineDrag } from '../../features/calendar/useTimelineDrag';
 import TaskLabels from '../TaskLabels.jsx';
@@ -24,7 +24,7 @@ function TaskRow({ task, today, personal, allowEvents, remindsAll, editing, onEd
     const { t } = useTranslation();
     const event = isEvent(task);
     const level = event ? null : prioLevel(task.prio);
-    const classes = [styles.row, PRIO_CLASS[level], event && styles.rowEvent, task.done && styles.rowDone, editing && styles.rowEditing].filter(Boolean).join(' ');
+    const classes = [styles.row, PRIO_CLASS[level], event && styles.rowEvent, task.done && styles.rowDone, isPassedSession(task, today) && styles.missed, editing && styles.rowEditing].filter(Boolean).join(' ');
     return (
         <li className={classes} data-task-color={taskColorAttr(task)}>
             <div className={styles.rowMain}>

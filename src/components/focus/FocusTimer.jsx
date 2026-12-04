@@ -69,7 +69,7 @@ function useMinimized(enabled) {
     return [enabled && minimized, setMinimized];
 }
 
-function MiniTimer({ onExpand }) {
+export function MiniTimer({ onExpand }) {
     const { t } = useTranslation();
     const dispatch = useDispatch();
     const { timer, timerMode, pomodoro } = useSelector(state => state.session);

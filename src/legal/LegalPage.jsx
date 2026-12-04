@@ -172,7 +172,7 @@ function Privacy() {
                     In der Android-App nutze ich zusätzlich Google Analytics für Firebase, nur wenn du einwilligst (Abschnitt 3).</li>
                 <li>Schriften und alle Dateien der App werden von Quidey selbst ausgeliefert, nicht von Dritten.</li>
                 <li>Externe Dienste kommen nur zum Einsatz, wenn du sie auslöst oder einschaltest: Die optionalen
-                    KI-Schätzungen im Bereich „Lernen“{proBuilt() && ' und der optionale KI-Assistent von Quidey Max'} gehen an Anthropic
+                    KI-Schätzungen im Bereich „Lernen“{proBuilt() && ' und der optionale KI-Assistent von Quidey Pro'} gehen an Anthropic
                     (Abschnitt {privacyNo(5)}), und nur mit den Angaben, die dafür nötig sind.</li>
                 <li>Du kannst dein Konto jederzeit im Profil selbst löschen. Dabei werden deine Daten gelöscht.</li>
                 {proBuilt() && <li>Bezahlst du für Quidey Pro, läuft das über Stripe bzw. Google Play; deine Karten- oder Kontodaten
@@ -442,7 +442,7 @@ function Privacy() {
                 diese eine Zeile, das heutige Datum, die Namen der Farben und die Namen deiner eigenen Event-Typen.
                 Nicht übermittelt werden dein Name, Benutzername, deine E-Mail-Adresse, Nutzer-ID oder andere Daten;
                 schreib deshalb möglichst keine Angaben über andere Personen in die Zeile. Anthropic liefert einen
-                Vorschlag (Name, Tag, Uhrzeit, Dauer, Farbe, Typ, Erinnerungen) zurück, den Quidey prüft und ins
+                Vorschlag (Name, Tag, Uhrzeit, Dauer, Farbe, Typ, Erinnerungen, bei einer Klausur ihr Fach) zurück, den Quidey prüft und ins
                 Formular einträgt; gespeichert wird erst, was du dann anlegst. Die Zeile selbst speichert Quidey nicht.
                 Damit die Hilfe begrenzt bleibt, zählt der Server pro Konto und Tag, wie oft du sie benutzt hast (nur
                 die Zahl, nach einer Woche gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a
@@ -464,6 +464,22 @@ function Privacy() {
                 „Scannen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
             </p>
             <p>
+                <strong>Klausur mit KI planen (Anthropic):</strong> Tippst du beim Anlegen einer Klausur unter „Lernen“
+                auf „Mit KI planen“, schickt der Quidey-Server an Anthropic: den Namen des Fachs, die Tage bis zur
+                Klausur und die Themen, die du eingetragen hast. Nicht übermittelt werden dein Name, Benutzername, deine
+                E-Mail-Adresse, Nutzer-ID oder andere Daten. Zurück kommen die Themen mit geschätzten Minuten; daraus legt
+                Quidey das Lernziel an und plant es wie jedes andere. Passt ein Plan nicht mehr bis zum Termin und tippst
+                du in der Planvorschau auf „Mit KI kürzen“, schickt der Server den Namen des Ziels, die Minuten, die bis
+                dahin frei sind, und die offenen Themen mit ihren restlichen Minuten; zurück kommen kürzere Minuten je
+                Thema, die erst gespeichert werden, wenn du „Kürzen“ tippst. Mit „Themenliste scannen“ unter „Lernen“
+                schickt der Server ein PDF oder bis zu fünf Fotos deiner Themenliste an Anthropic (Fotos vorher auf deinem
+                Gerät verkleinert); zurück kommen Fächer mit ihren Themen, die du prüfst, bevor die Fächer angelegt werden.
+                Das Material speichert Quidey nicht, die Themen bleiben auf deinem Gerät, bis du die Prüfung planst.
+                Beides zählt wie ein Plan. {proBuilt() ? 'Ohne Quidey Pro sind drei solche Pläne im Monat möglich, mit Pro zehn am Tag' : 'Drei solche Pläne sind im Monat möglich'};
+                dafür zählt der Server die Pläne je Tag (nur die Zahl, nach gut einem Monat gelöscht). Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO durch das Tippen auf
+                „Mit KI planen“. Für die Verarbeitung durch Anthropic gilt dasselbe wie bei den KI-Schätzungen oben.
+            </p>
+            <p>
                 <strong>Stundenplan aus WebUntis:</strong> Verbindest du unter Einstellungen → Planen deinen Stundenplan,
                 ruft der Quidey-Server ihn bei WebUntis ab, dem Dienst, den deine Schule bei der Untis GmbH nutzt. Mit
                 Untis-Login speichert Quidey dafür den Namen und Server deiner Schule, deinen Untis-Benutzernamen und dein
@@ -478,11 +494,24 @@ function Privacy() {
                 deine Schule das erlaubt.
             </p>
             <p>
-                <strong>Noten:</strong> Unter „Lernen“ kannst du für erledigte Arbeiten eine Note eintragen (Notenpunkte 0–15 oder
-                Noten 1–6, das stellst du in den Einstellungen ein). Quidey speichert die Note bei deinem Lernziel und rechnet
-                pro Fach den Durchschnitt der Klausuren und den der übrigen Arbeiten aus. Die Noten siehst nur du; sie
-                werden nicht an Anthropic oder andere weitergegeben, auch nicht an die KI-Funktionen. Mit dem Löschen des Ziels,
-                des Fachs oder deines Kontos sind sie gelöscht. Rechtsgrundlage ist dein Vertrag mit uns über die Nutzung von
+                <strong>Vorlesungsplan per iCal-Link:</strong> Im Studium kannst du unter Einstellungen → Planen den iCal-Link
+                deines Stundenplans aus dem Portal deiner Hochschule einfügen. Der Quidey-Server ruft die Datei unter diesem
+                Link ab und speichert den Link, wann zuletzt abgerufen wurde und ob das geklappt hat, und die Termine von
+                30 Tagen zurück bis 180 Tage voraus: Anfang, Ende, Titel und Ort. Abgerufen wird beim Einfügen, wenn du
+                „Jetzt aktualisieren“ tippst und höchstens einmal am Tag, wenn du den Kalender öffnest; dabei sieht der
+                Anbieter des Links die Adresse des Quidey-Servers, nicht deine. Die Daten siehst nur du. „Entfernen“ löscht
+                den Link und alle gespeicherten Termine sofort, ebenso das Löschen deines Kontos. Rechtsgrundlage ist deine
+                Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die du mit dem Einfügen erteilst und mit „Entfernen“ jederzeit
+                widerrufen kannst.
+            </p>
+            <p>
+                <strong>Noten:</strong> Unter „Lernen“ kannst du für erledigte Arbeiten eine Note eintragen und in einem Fach
+                weitere Noten ohne Lernziel (z. B. mündliche Noten) mit Bezeichnung, Art (schriftlich oder mündlich) und Datum
+                (Notenpunkte 0–15 oder Noten 1–6, das stellst du in den Einstellungen ein). Quidey speichert sie bei deinem
+                Lernziel bzw. Fach und rechnet pro Fach den schriftlichen und den mündlichen Durchschnitt und daraus mit der
+                von dir gewählten Gewichtung die Fachnote aus. Die Noten siehst nur du; sie
+                werden nicht an Anthropic oder andere weitergegeben, auch nicht an die KI-Funktionen. Mit dem Löschen der Note,
+                des Ziels, des Fachs oder deines Kontos sind sie gelöscht. Rechtsgrundlage ist dein Vertrag mit uns über die Nutzung von
                 Quidey (Art. 6 Abs. 1 lit. b DSGVO); die Eingabe ist freiwillig.
             </p>
             <p>
@@ -497,7 +526,7 @@ function Privacy() {
                 DSGVO durch das Tippen auf das Mikrofon.
             </p>
             {proBuilt() && <p>
-                <strong>KI-Assistent (Anthropic):</strong> Mit Quidey Max kannst du dem Assistenten schreiben oder mit ihm
+                <strong>KI-Assistent (Anthropic):</strong> Mit Quidey Pro kannst du dem Assistenten schreiben oder mit ihm
                 sprechen, damit er Fragen zu deinem Kalender beantwortet oder Einträge für dich vorbereitet. Nur wenn du
                 eine Nachricht abschickst, übermittelt der Quidey-Server an <V>{PROCESSORS.aiProvider}</V> („Anthropic“):
                 den getippten oder gesprochenen Text (die Spracherkennung, die das Gesprochene in Text umwandelt, läuft vorher
@@ -687,8 +716,8 @@ function Privacy() {
             {proBuilt() && <>
             <h2>{privacyNo(7)}. Quidey Pro (Bezahlung)</h2>
             <p>
-                Quidey ist kostenlos nutzbar. Wer die Entwicklung unterstützen möchte, kann Quidey Pro oder Quidey Max (Pro und der KI-Assistent) abonnieren
-                (Nutzungsbedingungen, Abschnitt 8). Dafür speichere ich zu deinem Konto: Stufe (Pro oder Max), Plan (monatlich oder jährlich),
+                Quidey ist kostenlos nutzbar. Wer die Entwicklung unterstützen möchte, kann Quidey Pro abonnieren
+                (Nutzungsbedingungen, Abschnitt 8). Dafür speichere ich zu deinem Konto: Plan (monatlich oder jährlich),
                 Zahlungsweg, Status, bis wann bezahlt ist, ob das Abo zum Ende gekündigt ist, wann es angelegt und
                 geändert wurde, und die Kennungen beim Zahlungsdienst (Kunden- und Abo-Nummer bei Stripe bzw. das
                 Kauf-Token von Google Play). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung
@@ -975,13 +1004,12 @@ function Terms() {
             <h2 id="pro">8. Quidey Pro</h2>
             <p>
                 <strong>Wozu:</strong> Quidey Pro ist ein freiwilliges Abo, mit dem du die Entwicklung von Quidey
-                unterstützt. Quidey Max enthält alles aus Pro und zusätzlich den KI-Assistenten; ein laufendes Pro kannst
-                du zu Max erweitern, für Max gelten dieselben Bedingungen wie für Pro (Abschnitte 8 und 9). Pro hebt die Grenzen des kostenlosen Plans auf (Abschnitt 2) und gibt während der Beta Zugang
+                unterstützt. Pro gibt dir mehr KI: den KI-Assistenten und mehr KI-Pläne mit einem stärkeren Modell. Pro hebt die Grenzen des kostenlosen Plans auf (Abschnitt 2) und gibt während der Beta Zugang
                 zur App. Funktionen im Test bleiben Testerinnen und Testern vorbehalten. Ein Anspruch auf bestimmte
                 künftige Funktionen besteht nicht.
             </p>
             <p>
-                <strong>Preise:</strong> Quidey Pro kostet 2,99 € im Monat oder 25,00 € im Jahr, Quidey Max 5,99 € im Monat oder 49,00 € im Jahr. Das sind Endpreise; gemäß § 19 UStG wird
+                <strong>Preise:</strong> Quidey Pro kostet 3,99 € im Monat oder 33,00 € im Jahr. Das sind Endpreise; gemäß § 19 UStG wird
                 keine Umsatzsteuer berechnet. Im Voraus fällig für den jeweiligen Zeitraum.
             </p>
             <p>
@@ -1039,7 +1067,7 @@ function Terms() {
                 (Wenn du den Vertrag widerrufen willst, fülle bitte dieses Formular aus und sende es zurück.)<br />
                 – An <V>{OWNER.name}</V>, <V>{OWNER.street}</V>, <V>{OWNER.city}</V>, E-Mail: <V>{OWNER.email}</V>:<br />
                 – Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über die Erbringung der
-                folgenden Dienstleistung: Quidey Pro / Quidey Max (monatlich / jährlich)<br />
+                folgenden Dienstleistung: Quidey Pro (monatlich / jährlich)<br />
                 – Bestellt am (*)<br />
                 – Name des/der Verbraucher(s)<br />
                 – Anschrift des/der Verbraucher(s)<br />

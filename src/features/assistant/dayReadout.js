@@ -1,4 +1,4 @@
-// Today's schedule as a few spoken sentences (Home's "Vorlesen", Quidey Max): the events and the
+// Today's schedule as a few spoken sentences (Home's "Vorlesen", Quidey Pro): the events and the
 // tasks due today that are not done, timed ones first by their time, then those without a time.
 //   "Heute: Mathe-Test um 9:00 Uhr, dann Training um 17:00 Uhr, außerdem: Hausaufgaben."
 // At most READOUT_MAX are named, the rest is counted ("und 3 weitere"). Pure: `now` and the

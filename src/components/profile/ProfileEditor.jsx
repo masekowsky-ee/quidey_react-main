@@ -25,6 +25,7 @@ const draftOf = (profile) => ({
     study: profile.study ?? '',
     interests: profile.interests ?? [],
     showStats: profile.showStats ?? true,
+    showInRankings: profile.showInRankings ?? true,
     shareActivity: profile.shareActivity ?? true,
     showOnline: profile.showOnline ?? true,
 });
@@ -258,6 +259,14 @@ export default function ProfileEditor({ profile, onChange, onSaved, onClose }) {
                 <span>
                     {t('profileShowStats')}
                     <small>{t('profileShowStatsHint')}</small>
+                </span>
+            </label>
+
+            <label className={styles.toggle}>
+                <input type="checkbox" checked={draft.showInRankings} onChange={(e) => update({ showInRankings: e.target.checked })} />
+                <span>
+                    {t('profileShowInRankings')}
+                    <small>{t('profileShowInRankingsHint')}</small>
                 </span>
             </label>
 

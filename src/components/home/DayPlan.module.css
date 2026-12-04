@@ -3,7 +3,7 @@
   composes: panel from '../ui.module.css';
   display: flex;
   flex-direction: column;
-  padding: 1.375rem 1.5rem 1.25rem;
+  padding: 1rem 1.125rem;
   min-width: 0;
   text-align: left;
 }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's shortcuts (long press on the icon). They are links to the web app, handled in
+     src/features/native/deepLinks.js -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_task"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_task_short"
+        android:shortcutLongLabel="@string/shortcut_new_task_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app.quidey.com/?new=task"
+            android:targetClass="com.quidey.app.MainActivity"
+            android:targetPackage="com.quidey.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="focus"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_focus_short"
+        android:shortcutLongLabel="@string/shortcut_focus_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app.quidey.com/focus"
+            android:targetClass="com.quidey.app.MainActivity"
+            android:targetPackage="com.quidey.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="calendar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_calendar_short"
+        android:shortcutLongLabel="@string/shortcut_calendar_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://app.quidey.com/calendar"
+            android:targetClass="com.quidey.app.MainActivity"
+            android:targetPackage="com.quidey.app" />
+    </shortcut>
+</shortcuts>

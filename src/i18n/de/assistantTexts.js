@@ -1,4 +1,4 @@
-// Texts of the AI assistant (Quidey Max): the round button at the bottom left and its chat sheet
+// Texts of the AI assistant (Quidey Pro): the round button at the bottom left and its chat sheet
 // (components/assistant/). Merged into translations.js (same keys in both languages, checked by
 // translate.test.js).
 export default {
@@ -22,7 +22,7 @@ export default {
     assistantLeft: 'Heute noch {n} von {max}',
     assistantYou: 'Du',
     assistantNoneLeft: 'Deine {max} Nachrichten für heute sind aufgebraucht. Neue gibt es ab {time} Uhr.',
-    assistantMaxEnded: 'Dein Max-Abo ist abgelaufen. Der Assistent gehört zu Quidey Max.',
+    assistantMaxEnded: 'Dein Pro-Abo ist abgelaufen. Der Assistent gehört zu Quidey Pro.',
     assistantFailed: 'Der Assistent konnte gerade nicht antworten. Versuch es gleich noch einmal.',
     assistantTimeout: 'Das hat zu lange gedauert. Versuch es mit einer kürzeren Frage noch einmal.',
     assistantUnavailable: 'Der Assistent ist gerade nicht erreichbar.',

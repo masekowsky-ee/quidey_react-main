@@ -43,9 +43,13 @@ const STEPS = [
 // No way out into a page (they can't open it), the last card's button asks them to sign up.
 const GUEST_STEPS = [
     { id: 'welcome' },
-    { id: 'plan' },
+    { id: 'study' },
+    { id: 'exam' },
+    { id: 'next' },
     { id: 'focus' },
+    { id: 'plan' },
     { id: 'calendar' },
+    { id: 'friends' },
     { id: 'join' },
 ];
 
@@ -136,8 +140,8 @@ export default function Tutorial() {
 
     const finish = () => {
         celebrate();
-        // a visitor: the tour ends at the sign-up window
-        dismiss(guest ? () => openAuth('signup') : undefined);
+        // a visitor: the tour ends at the sign-up window. dismiss(then) replaces onClose, so close here
+        dismiss(guest ? () => { close({ restoreFocus: false, nextSteps: false }); openAuth('signup'); } : undefined);
     };
 
     const act = (go) => {

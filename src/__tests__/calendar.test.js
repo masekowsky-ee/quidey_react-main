@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { makeStore as baseStore } from './helpers/store'
-import { parseDate, formatDate, toInputDate, isOverdue } from '../features/helperFunction';
+import { parseDate, formatDate, toInputDate, isOverdue, isPassedSession } from '../features/helperFunction';
 import { apiFetch } from '../features/api/api';
 import { updateTaskProps, addTask } from '../features/tasks/taskAction'
 import { SET_TASK_STATE } from '../features/tasks/taskActionTypes'
@@ -56,6 +56,17 @@ describe('dates from the api and from forms', () => {
         expect(isOverdue({ due: apiDate(2026, 10, 19), done: false }, today)).toBe(false)
         expect(isOverdue({ due: apiDate(2026, 10, 18), done: true }, today)).toBe(false)
         expect(isOverdue({ due: null, done: false }, today)).toBe(false)
+    })
+
+    it('a session of a goal whose day is over is missed (from the day after), not overdue', () => {
+        const today = new Date(2026, 9, 19, 15)
+        const session = (goalDue, done = false) => ({ due: apiDate(2026, 10, 17), done, study: { goalDue } })
+        expect(isPassedSession(session('2026-10-18'), today)).toBe(true)
+        expect(isOverdue(session('2026-10-18'), today)).toBe(false)
+        expect(isPassedSession(session('2026-10-19'), today)).toBe(false) // exam day still shows it
+        expect(isOverdue(session('2026-10-19'), today)).toBe(true)
+        expect(isPassedSession(session('2026-10-18', true), today)).toBe(false)
+        expect(isPassedSession({ due: apiDate(2026, 10, 17), done: false }, today)).toBe(false)
     })
 })
 

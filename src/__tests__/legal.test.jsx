@@ -71,7 +71,7 @@ describe('privacy page: study goals', () => {
     })
 })
 
-describe('privacy page: the assistant (Max)', () => {
+describe('privacy page: the assistant (Pro)', () => {
     beforeEach(() => vi.stubEnv('VITE_PRO', 'on'))
     afterEach(() => vi.unstubAllEnvs())
     const paragraph = () => {
@@ -83,7 +83,7 @@ describe('privacy page: the assistant (Max)', () => {
         const text = paragraph()?.textContent
         expect(text).toBeDefined()
         expect(text).toContain('Anthropic Ireland')
-        expect(text).toContain('Quidey Max')
+        expect(text).toContain('Quidey Pro')
         expect(text).toContain('getippten oder gesprochenen Text')
         expect(text).toContain('Zeitzone')
         expect(text).toContain('Nicht übermittelt werden')
@@ -121,7 +121,7 @@ describe('privacy page: the assistant (Max)', () => {
         vi.stubEnv('VITE_PRO', 'off')
         const { container } = renderAt('/datenschutz')
         expect(container.textContent).not.toContain('KI-Assistent')
-        expect(container.textContent).not.toContain('Quidey Max')
+        expect(container.textContent).not.toContain('Quidey Pro')
         expect(container.textContent).not.toContain('bei KI-Funktionen Anthropic')
         expect(container.textContent).toContain('bei KI-Schätzungen Anthropic')
     })
@@ -131,15 +131,16 @@ describe('privacy page: the assistant (Max)', () => {
         expect(paragraph()?.textContent).toContain('Spracherkennung')
     })
 
-    it('§ 7 lists the tier (Pro or Max) among the stored subscription fields', () => {
+    it('§ 7 names one plan, no Max tier among the stored subscription fields', () => {
         const { container } = renderAt('/datenschutz')
         const p = [...container.querySelectorAll('p')].find((el) => el.textContent.includes('Dafür speichere ich zu deinem Konto'))
-        expect(p?.textContent).toContain('Stufe (Pro oder Max)')
+        expect(p?.textContent).toContain('Plan (monatlich oder jährlich)')
+        expect(container.textContent).not.toContain('Quidey Max')
     })
 
     it('the summary and the recipients name the assistant too', () => {
         const { container } = renderAt('/datenschutz')
-        expect(container.textContent).toContain('der optionale KI-Assistent von Quidey Max')
+        expect(container.textContent).toContain('der optionale KI-Assistent von Quidey Pro')
         expect(container.textContent).toContain('bei KI-Funktionen Anthropic')
     })
 })
@@ -190,7 +191,7 @@ describe('anonymous usage statistics in the legal texts', () => {
     const norm = (t) => t.replace(/\s+/g, ' ')
 
     it('has the current version date', () => {
-        expect(LEGAL_VERSION_DATE).toBe('07.11.2026 (anonyme Nutzungsstatistik mit Einwilligung)')
+        expect(LEGAL_VERSION_DATE).toBe('04.12.2026 (Klausur mit KI planen)')
     })
 
     it('the privacy page explains the opt-in statistics', () => {

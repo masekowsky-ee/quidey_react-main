@@ -1,3 +1,4 @@
+import { fill } from '../helperFunction'
 // The admin usage report (GET /api/admin/usage) and its raw rows (GET /api/admin/usage/raw) as the
 // six sheets of the export (sheet model of exportTable.js). Sums of daily people are person-days,
 // sums of hourly people person-hours; nothing here says "different people".
@@ -44,6 +45,7 @@ function summarySheet(report, t) {
         { item: t('adminUsagePlan'), text: filters.plan || all },
         { item: t('adminUsageActiveToday'), value: summary.activeToday },
         { item: t('adminUsageActiveWeek'), value: summary.activeThisWeek },
+        { item: fill(t('adminUsagePlanners'), { goal: summary.goal }), value: summary.planners4of7 },
         { item: t('adminUsageAvgPerDay'), value: summary.avgActivePerDay },
         { item: t('adminUsageBusiestDay'), value: summary.busiestDay?.people ?? null, date: summary.busiestDay?.date ?? null },
         { item: t('adminUsageFocusHours'), value: summary.focusHours },

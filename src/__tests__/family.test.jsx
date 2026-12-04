@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, within, act } from '@testing-library/react'
+import { render, screen, fireEvent, within, act, cleanup } from '@testing-library/react'
 import { Provider, useDispatch } from 'react-redux'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { makeStore } from './helpers/store'
@@ -137,24 +137,38 @@ describe('Quidey Family', () => {
 
     const MINE = { families: [{ id: 3, name: 'The Bergs', emoji: '🌻', color: 'teal', owner: BO, memberCount: 2 }], invites: [] }
 
-    it('is there for everybody, not only testers', async () => {
+    it('is a tab for testers', async () => {
         api({ ...COMMUNITY_API, 'GET /api/families': { families: [], invites: [] } })
-        await act(async () => { setup('/community/family', { tester: false }) })
+        await act(async () => { setup('/community/family') })
         expect(screen.getByRole('link', { name: 'Family' })).toHaveAttribute('href', '/community/family')
-        expect(sent('GET', '/api/families')).not.toHaveLength(0)
-        expect(apiFetch.mock.calls.some(([url]) => url.startsWith('/api/tester'))).toBe(false)
+    })
+
+    it('is hidden from everybody else: no tab, no menu entries, no family links, no invite count', async () => {
+        api({ ...COMMUNITY_API, 'GET /api/families': { ...MINE, invites: [{ id: 3, name: 'The Bergs', owner: BO, invitedBy: BO, memberCount: 2 }] } })
+        await act(async () => { setup('/community/family', { tester: false }) })
+        expect(screen.getByTestId('location')).toHaveTextContent(/^\/community$/)
+        expect(screen.queryByRole('link', { name: 'Family' })).not.toBeInTheDocument()
+        cleanup()
+        await act(async () => { setup('/menu', { tester: false }) })
+        expect(screen.queryByRole('list', { name: 'Your families' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: /Arcade/ })).not.toBeInTheDocument()
+        expect(screen.queryByLabelText(/invites and requests/)).not.toBeInTheDocument()
+        cleanup()
+        await act(async () => { setup('/menu') })
+        expect(screen.getByRole('list', { name: 'Your families' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: /Arcade/ })).toBeInTheDocument()
     })
 
     it('the menu leads straight into each of my families', async () => {
         api({ 'GET /api/families': MINE })
-        await act(async () => { setup('/menu', { tester: false }) })
+        await act(async () => { setup('/menu') })
         const mine = screen.getByRole('list', { name: 'Your families' })
         expect(within(mine).getByRole('link', { name: /The Bergs/ })).toHaveAttribute('href', '/family/3')
     })
 
     it('so does the people button in the header', async () => {
         api({ 'GET /api/families': MINE, 'GET /api/families/3': FAMILY, 'GET /api/shared-sessions': { sessions: [], invites: [] } })
-        await act(async () => { setup('/panel', { tester: false }) })
+        await act(async () => { setup('/panel') })
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Together' })) })
         const panel = screen.getByRole('dialog', { name: 'Together' })
         expect(within(panel).getByText('Your families')).toBeInTheDocument()

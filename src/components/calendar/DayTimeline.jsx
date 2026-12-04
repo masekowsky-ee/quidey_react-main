@@ -2,7 +2,7 @@ import styles from '../CalendarDay.module.css';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '../../i18n/useTranslation';
-import { displayName, fill, isOverdue, sameDay } from '../../features/helperFunction';
+import { displayName, fill, isOverdue, isPassedSession, sameDay } from '../../features/helperFunction';
 import { layoutDay, minutesOfDay, prioLevel, taskTimeText, timeText, prioClasses } from '../../features/calendar/calendar';
 import { taskColorAttr } from '../../features/tasks/taskColors';
 import { isEvent } from '../../features/tasks/kinds';
@@ -118,6 +118,7 @@ export default function DayTimeline({
             timed ? styles.block : styles.allDayItem,
             event ? styles.entryEvent : PRIO_CLASS[prioLevel(task.prio)],
             task.done && styles.entryDone,
+            isPassedSession(task, today) && styles.missed,
             task.projected && styles.entryPreview,
             task.lesson && styles.entryLesson,
             task.lesson?.status === 'cancelled' && styles.entryCancelled,

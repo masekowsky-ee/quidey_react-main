@@ -1,4 +1,4 @@
-// The AI assistant (Quidey Max, backend ai.js POST /api/ai/assistant): the request, and the chat
+// The AI assistant (Quidey Pro, backend ai.js POST /api/ai/assistant): the request, and the chat
 // kept for this run of the app.
 //
 // sendAssistant(messages, language, { signal }) → { message, actions, quota }. The server reads

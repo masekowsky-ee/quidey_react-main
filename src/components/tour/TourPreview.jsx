@@ -69,6 +69,59 @@ function Plan() {
     );
 }
 
+// the study planner: a subject with its exam
+function Study() {
+    const { t } = useTranslation();
+    return (
+        <div className={styles.rows}>
+            <div className={styles.row} data-task-color="violet">
+                <span className={styles.eventMark}><Icon name="calendar" size={14} /></span>
+                <span className={styles.rowText}>
+                    <strong>{t('tutDemo_subject')}</strong>
+                    <small>{t('tutDemo_exam')}</small>
+                </span>
+            </div>
+        </div>
+    );
+}
+
+// Plan an exam with AI: the button, and the topics spread over the days
+function Exam() {
+    const { t } = useTranslation();
+    const topics = t('tutDemo_topics');
+    const days = t('tutDemo_days');
+    return (
+        <div className={styles.rows}>
+            <span className={styles.aiButton}>{t('studyAiPlan')}</span>
+            {topics.map((topic, i) => (
+                <div key={topic} className={styles.row} data-task-color={['violet', 'blue', 'teal'][i]} style={{ animationDelay: `${0.12 * (i + 1)}s` }}>
+                    <span className={styles.rowText}>
+                        <strong>{topic}</strong>
+                        <small>{days[i]}</small>
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+// the Home card: subject, exam, length and Start focus
+function Next() {
+    const { t } = useTranslation();
+    return (
+        <div className={styles.rows}>
+            <div className={styles.row} data-task-color="violet">
+                <span className={styles.rowText}>
+                    <small>{t('homeNextStep')}</small>
+                    <strong>{t('tutDemo_subject')}: {t('tutDemo_topics')[0]}</strong>
+                    <small>{t('tutDemo_exam')} · {t('tutDemo_len')}</small>
+                </span>
+                <span className={styles.startButton}>{t('homeNextStepStart')}</span>
+            </div>
+        </div>
+    );
+}
+
 const SESSION = 25 * 60;
 const RING = 2 * Math.PI * 42;
 function Focus() {
@@ -213,7 +266,7 @@ function Ready({ nav }) {
     );
 }
 
-const SCENES = { welcome: Welcome, join: Welcome, plan: Plan, focus: Focus, calendar: Calendar, grow: Grow, together: Together, stats: Stats, yours: Yours, ready: Ready };
+const SCENES = { welcome: Welcome, join: Welcome, plan: Plan, study: Study, exam: Exam, next: Next, friends: Together, focus: Focus, calendar: Calendar, grow: Grow, together: Together, stats: Stats, yours: Yours, ready: Ready };
 
 export default function TourPreview({ id, nav }) {
     const Scene = SCENES[id];

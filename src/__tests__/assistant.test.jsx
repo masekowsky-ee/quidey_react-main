@@ -26,8 +26,8 @@ vi.mock('../components/voice/MicButton.jsx', () => ({
 const QUOTA = { available: true, scan: { used: 0, max: 1 }, aiLine: { used: 0, max: 5 }, assistant: { used: 3, max: 20 }, resetsAt: '2026-11-15T23:00:00.000Z' }
 const MATHE = { id: 5, name: 'Mathe lernen', kind: 'task', due: '2026-11-20', due_time: '09:00', duration_minutes: 60, done: false, group_ids: [] }
 
-const MAX_ON = { isPro: true, max: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
-const MAX_OFF = { isPro: true, max: { active: false, gift: false, until: null } }
+const MAX_ON = { isPro: true, isTester: true, pro: { active: true, gift: false, until: '2027-01-01T00:00:00Z' } }
+const MAX_OFF = { isPro: true, pro: { active: false, gift: false, until: null } }
 
 let reply
 const calls = (path, method) => apiFetch.mock.calls.filter(([url, o]) => url.startsWith(path) && (o?.method ?? 'GET') === method)
@@ -87,7 +87,7 @@ describe('the assistant button', () => {
         reply = async () => ({ message: 'Ok.', actions: [], quota: { ...QUOTA, assistant: { used: 1, max: 3 } } })
         const base = apiFetch.getMockImplementation()
         apiFetch.mockImplementation(async (url, options) => (url === '/api/ai/quota' ? { ...QUOTA, assistant: { used: 0, max: 3 } } : base(url, options)))
-        open({ access: { isPro: true, max: { active: false, gift: false, until: null }, isTester: true } })
+        open({ access: { isPro: true, pro: { active: false, gift: false, until: null }, isTester: true } })
         expect(screen.getByRole('button', { name: 'KI-Assistent' })).toBeInTheDocument()
         openSheet()
         await say('Hallo')
@@ -351,12 +351,12 @@ describe('what the assistant proposes', () => {
 })
 
 describe('when it cannot answer', () => {
-    it('Max has ended: says so, the access is read again and the button goes', async () => {
+    it('Pro has ended: says so, the access is read again and the button goes', async () => {
         reply = async () => { throw Object.assign(new Error('Max required'), { status: 403, code: 'MAX_REQUIRED', data: { code: 'MAX_REQUIRED' } }) }
         open()
         openSheet()
         await say('Hallo')
-        expect(screen.getByText(/Dein Max-Abo ist abgelaufen/)).toBeInTheDocument()
+        expect(screen.getByText(/Dein Pro-Abo ist abgelaufen/)).toBeInTheDocument()
         expect(calls('/api/me', 'GET')).toHaveLength(1)
         expect(screen.queryByRole('button', { name: 'KI-Assistent' })).toBeNull()
         expect(screen.getByRole('textbox', { name: 'Nachricht an den Assistenten' })).toBeDisabled()

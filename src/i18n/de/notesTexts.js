@@ -157,6 +157,9 @@ export default {
     homeCardTimerRunning: 'Timer läuft {time}',
     homeCardBackToTask: 'Zur Aufgabe',
     collectionSectionNotes: 'Notizen',
+    collectionSectionGoals: 'Prüfungen und Ziele',
+    collectionSectionPlanned: 'Geplantes Lernen',
+    collectionPlanned: '{n} geplant',
     collectionDone: '„{name}“ erledigt',
     collectionUndone: '„{name}“ wieder offen',
     // collections in place of groups (Home, labels, calendar, statistics)

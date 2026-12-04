@@ -132,7 +132,7 @@ function App(){
         <QuickAdd/>
         {!guest && <ReminderAlert/>}
         <AddFab/>
-        {/* Quidey Max: the AI assistant, round at the bottom left, on the same pages */}
+        {/* Quidey Pro: the AI assistant, round at the bottom left, on the same pages */}
         {!guest && <AssistantFab/>}
         <CommandPalette/>
         <ShortcutsDialog/>

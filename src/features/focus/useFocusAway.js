@@ -1,6 +1,6 @@
 // Leaving Quidey during a focus round (mounted once in App, useFocusAway). Only where it can be
 // told whether the device was in use meanwhile (away.js):
-// - Android app: the app's plugin "QuideyAway" (AwayPlugin.java in quidey_android) counts the
+// - Android app: the app's plugin "QuideyAway" (AwayPlugin.java in android/) counts the
 //   time away with the screen on and unlocked, and nudges once after NUDGE_AFTER_MS of it while a
 //   focus round runs (a notification, never with the screen off); back in the app it says how long.
 // - A computer's browser (a fine pointer): while the tab is hidden a worker beats twice a second;

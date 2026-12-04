@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
@@ -14,13 +14,18 @@ vi.mock('../features/api/api', async (importOriginal) => ({
 }))
 
 const essay = { id: 7, name: 'Essay', done: false, due: null, prio: 1, description: null, group_ids: [] }
-let notes
+let notes, collections
+
+const DESKTOP = '(min-width: 1100px)'
+const wide = (on) => { window.matchMedia = (query) => ({ matches: on && query === DESKTOP, media: query, addEventListener() {}, removeEventListener() {} }) }
 
 function mockApi() {
     notes = []
+    collections = []
     apiFetch.mockImplementation(async (url, options = {}) => {
         const body = options.body ? JSON.parse(options.body) : undefined
         if (url === '/api/notebook' && !options.method) return structuredClone(notes)
+        if (url === '/api/tester/collections' && !options.method) return structuredClone(collections)
         if (url === '/api/notebook' && options.method === 'POST') {
             const note = { id: 40 + notes.length, title: body.title ?? '', body: body.body ?? '', taskId: body.taskId ?? null, pinned: false,
                 archived: false, attachments: [], updatedAt: new Date().toISOString(), createdAt: new Date().toISOString() }
@@ -52,6 +57,9 @@ beforeEach(() => {
 })
 
 describe('Fokusraum: goal, timer, notes', () => {
+    beforeEach(() => wide(true))
+    afterEach(() => { delete window.matchMedia })
+
     it('shows the three steps; everything else waits behind the focus settings', async () => {
         await renderRoom()
         expect(screen.getByRole('textbox', { name: 'Was willst du schaffen?' })).toBeInTheDocument()
@@ -130,5 +138,62 @@ describe('Fokusraum: staying in it', () => {
         })
         act(() => { store.dispatch({ type: 'SET_POMODORO', payload: { phase: 'short', round: 1 } }) })
         expect(await screen.findByText('Ohne Ablenkung')).toBeInTheDocument()
+    })
+})
+
+describe('Fokusraum: the workspace', () => {
+    afterEach(() => { delete window.matchMedia })
+
+    const withCollection = () => {
+        notes.push({ id: 50, title: 'Formelsammlung', body: '', taskId: null, pinned: false, archived: false, attachments: [], updatedAt: '2026-12-01T10:00:00Z', createdAt: '2026-12-01T10:00:00Z' })
+        collections.push({ id: 3, name: 'Klausur Mathe', emoji: null, color: null, description: '', subjectId: null, goals: [], plannedTaskIds: [],
+            items: [{ kind: 'task', id: 7, addedAt: '2026-12-01' }, { kind: 'note', id: 50, addedAt: '2026-12-01' }] })
+    }
+
+    it('wide: timer, collection and editor side by side; a pane closes, comes back and moves', async () => {
+        wide(true)
+        await renderRoom()
+        const names = () => screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent).filter(n => ['Timer', 'Sammlung', 'Bearbeiten'].includes(n))
+        expect(names()).toEqual(['Timer', 'Sammlung', 'Bearbeiten'])
+        expect(screen.getAllByRole('separator')).toHaveLength(2)
+
+        fireEvent.click(screen.getByRole('button', { name: 'Schließen: Sammlung' }))
+        expect(names()).toEqual(['Timer', 'Bearbeiten'])
+        expect(JSON.parse(localStorage.getItem('focusLayout')).hidden).toEqual(['collection'])
+        fireEvent.click(screen.getByRole('button', { name: 'Nach links: Bearbeiten' }))
+        expect(names()).toEqual(['Bearbeiten', 'Timer'])
+        fireEvent.click(screen.getByRole('button', { name: 'Sammlung' }))
+        expect(names()).toEqual(['Bearbeiten', 'Sammlung', 'Timer'])
+    })
+
+    it('a collection\'s task goes into focus and a note opens as a tab in the editor', async () => {
+        wide(true)
+        withCollection()
+        const store = await renderRoom()
+        const pane = await screen.findByRole('region', { name: 'Sammlung' })
+        expect(within(pane).getByRole('combobox', { name: 'Sammlung' })).toHaveValue('3')
+        fireEvent.click(within(pane).getByRole('button', { name: 'Essay fokussieren' }))
+        expect(store.getState().session.focusTask).toMatchObject({ id: 7 })
+
+        await act(async () => { fireEvent.click(await within(pane).findByRole('button', { name: 'Formelsammlung' })) })
+        const editor = screen.getByRole('region', { name: 'Bearbeiten' })
+        expect(within(editor).getByRole('tab', { name: /Formelsammlung/ })).toHaveAttribute('aria-selected', 'true')
+        expect(await within(editor).findByRole('textbox', { name: 'Text der Notiz' }, { timeout: 5000 })).toBeInTheDocument()
+
+        fireEvent.click(within(pane).getByRole('button', { name: 'Essay' }))
+        expect(within(editor).getByRole('tab', { name: /Essay/ })).toHaveAttribute('aria-selected', 'true')
+        fireEvent.click(within(editor).getByRole('button', { name: 'Essay schließen' }))
+        expect(within(editor).getByRole('tab', { name: /Formelsammlung/ })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('narrow: one area at a time, the timer as a slim bar over the others', async () => {
+        wide(false)
+        await renderRoom()
+        expect(screen.getByRole('button', { name: 'start timer' })).toBeInTheDocument()
+        await act(async () => { fireEvent.click(screen.getByRole('tab', { name: 'Bearbeiten' })) })
+        expect(await screen.findByRole('button', { name: 'In dieser Sitzung notieren' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Groß zeigen' })).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Groß zeigen' }))
+        expect(screen.queryByRole('button', { name: 'In dieser Sitzung notieren' })).not.toBeInTheDocument()
     })
 })

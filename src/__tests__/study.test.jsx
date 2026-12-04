@@ -8,7 +8,7 @@ import { SET_ACCESS } from '../features/auth/authActionTypes'
 import {
     fetchSubjects, saveSubject, deleteSubject, fetchGoal, fetchGoals, deleteGoal,
     fetchStudySettings, saveStudySettings, fetchStudyStatus, fetchPlanPreview, applyPlan,
-    studyNow, unpinSession, selectSubjects, selectGoal, selectPlanPreview, selectStudyStatus,
+    studyNow, unpinSession, fetchExamPeriods, saveExamPeriod, deleteExamPeriod, selectExamPeriods, selectSubjects, selectGoal, semesterGroups, selectPlanPreview, selectStudyStatus, selectIsUniversity,
 } from '../features/study/study'
 import { PUSH_KINDS } from '../features/pwa/push'
 import { NATIVE_CHANNELS } from '../features/native/nativePush'
@@ -43,6 +43,50 @@ beforeEach(() => {
         return []
     })
     window.matchMedia = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+})
+
+describe('exam periods in the slice', () => {
+    it('loads, saves in date order, edits and deletes (goals lose the link)', async () => {
+        const store = makeStore({ relaxedChecks: true })
+        const a = { id: 1, name: 'Sommer', startsOn: '2027-07-01', endsOn: '2027-07-15' }
+        apiFetch.mockResolvedValueOnce([a])
+        await store.dispatch(fetchExamPeriods())
+        expect(selectExamPeriods(store.getState())).toEqual([a])
+        const b = { id: 2, name: 'Winter', startsOn: '2027-02-01', endsOn: '2027-02-12' }
+        apiFetch.mockResolvedValueOnce(b)
+        await store.dispatch(saveExamPeriod(null, { name: 'Winter', startsOn: b.startsOn, endsOn: b.endsOn }))
+        expect(selectExamPeriods(store.getState()).map(p => p.id)).toEqual([2, 1])
+        expect(calls('/api/tester/study/exam-periods', 'POST')).toHaveLength(1)
+        apiFetch.mockResolvedValueOnce({ ...b, name: 'Winter 27' })
+        await store.dispatch(saveExamPeriod(2, { name: 'Winter 27' }))
+        expect(selectExamPeriods(store.getState())[0].name).toBe('Winter 27')
+        expect(calls('/api/tester/study/exam-periods/2', 'PATCH')).toHaveLength(1)
+        apiFetch.mockResolvedValueOnce({ id: 5, subjectId: 1, examPeriodId: 2, parts: [], sessions: [] })
+        await store.dispatch(fetchGoal(5))
+        apiFetch.mockResolvedValueOnce(null)
+        await store.dispatch(deleteExamPeriod(2))
+        expect(selectExamPeriods(store.getState()).map(p => p.id)).toEqual([1])
+        expect(selectGoal(5)(store.getState()).examPeriodId).toBeNull()
+    })
+})
+
+describe('semesterGroups', () => {
+    const sem = (id, extra = {}) => ({ id, name: `S${id}`, startsOn: null, endsOn: null, archived: false, ...extra })
+    const sub = (id, semesterId) => ({ id, semesterId })
+
+    it('puts the running semester first, keeps the rest in order and gathers subjects of no open semester last', () => {
+        const semesters = [sem(1, { startsOn: '2027-04-01' }), sem(2, { startsOn: '2026-10-01', endsOn: '2027-03-31' }), sem(3, { archived: true }), sem(4)]
+        const subjects = [sub(10, 2), sub(11, null), sub(12, 3), sub(13, 1)]
+        const groups = semesterGroups(subjects, semesters, '2026-12-04')
+        expect(groups.map(g => g.semester?.id ?? null)).toEqual([2, 1, 4, null])
+        expect(groups.map(g => g.subjects.map(s => s.id))).toEqual([[10], [13], [], [11, 12]])
+    })
+
+    it('a semester without an end runs from its start on; none at all leaves only the rest', () => {
+        expect(semesterGroups([], [sem(1), sem(2, { startsOn: '2026-01-01' })], '2026-12-04').map(g => g.semester.id)).toEqual([2, 1])
+        expect(semesterGroups([sub(1, null)], [], '2026-12-04')).toEqual([{ semester: null, subjects: [sub(1, null)] }])
+        expect(semesterGroups([], [], '2026-12-04')).toEqual([])
+    })
 })
 
 describe('study slice', () => {
@@ -102,6 +146,15 @@ describe('study slice', () => {
         expect(calls('/api/tester/study/goals/5?sessions=delete', 'DELETE')).toHaveLength(1)
         expect(selectGoal(5)(store.getState())).toBeUndefined()
         expect(calls('/api/tasks')).toHaveLength(1)
+    })
+
+    it('selectIsUniversity is true only in university mode', async () => {
+        const store = makeStore({ relaxedChecks: true })
+        expect(selectIsUniversity(store.getState())).toBe(false)
+        await store.dispatch(fetchStudySettings())
+        expect(selectIsUniversity(store.getState())).toBe(false)
+        await store.dispatch(saveStudySettings({ studyMode: 'university' }))
+        expect(selectIsUniversity(store.getState())).toBe(true)
     })
 
     it('settings and status are stored', async () => {
@@ -199,6 +252,18 @@ describe('Settings → Lernen', () => {
         expect(calls('/api/tester/study/settings').length).toBeGreaterThan(0)
     })
 
+    it('shows the Untis section in school mode and hides it, with its nav entry, in university mode', async () => {
+        const untis = { name: 'Stundenplan (Untis)' }
+        renderSettings()
+        await screen.findByRole('group', { name: 'Mo' })
+        expect(screen.getAllByText(untis.name).length).toBeGreaterThan(0)
+        cleanup()
+        settings = { ...SETTINGS, studyMode: 'university' }
+        renderSettings()
+        await screen.findByRole('group', { name: 'Mo' })
+        expect(screen.queryByText(untis.name)).toBeNull()
+    })
+
     it('adds a window and saves everything with one Speichern', async () => {
         renderSettings()
         const monday = await screen.findByRole('group', { name: 'Mo' })
@@ -209,7 +274,7 @@ describe('Settings → Lernen', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
         await waitFor(() => expect(calls('/api/tester/study/settings', 'PUT')).toHaveLength(1))
         expect(JSON.parse(calls('/api/tester/study/settings', 'PUT')[0][1].body)).toEqual({
-            windows: [{ weekday: 1, start: '15:00', end: '19:00' }], sessionMinutes: 45, dailyMaxMinutes: 180, aiAuto: false, gradeScale: 'points',
+            windows: [{ weekday: 1, start: '15:00', end: '19:00' }], sessionMinutes: 45, dailyMaxMinutes: 180, aiAuto: false, gradeScale: 'points', gradeWrittenWeight: 50, studyMode: 'school',
         })
     })
 

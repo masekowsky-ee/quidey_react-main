@@ -142,14 +142,60 @@ function findType(name, eventTypes) {
         ?? null;
 }
 
+// ---------- an exam: "Mathe Klausur 12.2", "Bio Test am 3.3.", "exam maths 12 Feb" ----------
+// The whole line is a subject, an exam word and a day (in either order); then the app makes an exam goal.
+// "12.2" without its last dot and month names count only here, where nothing else can be meant.
+const MONTHS = [
+    ['jan', 'januar', 'january', 'jän', 'jänner'], ['feb', 'februar', 'february'], ['mär', 'märz', 'maerz', 'mar', 'march'],
+    ['apr', 'april'], ['mai', 'may'], ['jun', 'juni', 'june'], ['jul', 'juli', 'july'], ['aug', 'august'],
+    ['sep', 'sept', 'september'], ['okt', 'oktober', 'oct', 'october'], ['nov', 'november'], ['dez', 'dezember', 'dec', 'december'],
+];
+const MONTH = `(${MONTHS.flat().sort((a, b) => b.length - a.length).join('|')})`;
+const EXAM_WORD = '(?:klausur|prüfung|pruefung|test|klassenarbeit|exam)';
+// one or two words; "lernen für" and the like make a task about the exam, not the exam
+const SUBJECT = '(\\p{L}[\\p{L}\\p{N}&+-]*(?:\\s+\\p{L}[\\p{L}\\p{N}&+-]*)??)';
+const NOT_SUBJECT = word('(?:für|fuer|for|lernen|learn|study|üben|ueben|auf|vorbereiten|nach)');
+const EXAM_DAY = `(?:(\\d{1,2})\\.(\\d{1,2})(?:\\.(\\d{4}|\\d{2})?)?|(\\d{1,2})\\.?\\s*${MONTH}\\.?(?:\\s+(\\d{4}))?|${MONTH}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th|\\.)?(?:,?\\s+(\\d{4}))?)`;
+const EXAM_LINE = new RegExp(
+    `^\\s*(${SUBJECT}\\s+${EXAM_WORD}|${EXAM_WORD}\\s+${SUBJECT})\\s+((?:am\\s+|on\\s+)?${EXAM_DAY})\\s*$`, 'iu');
+
+// → { name, subject, due, dayText } or null. After the exam word ("Klausur Mathe 12.2") a verb fits as well
+// ("Klausur schreiben"), so there the subject must be one of mine (subjects: [{ name }]).
+function readExam(text, now, subjects) {
+    const m = (text ?? '').match(EXAM_LINE);
+    if (!m) return null;
+    const subject = m[2] ?? m[3];
+    if (NOT_SUBJECT.test(subject)) return null;
+    if (m[3] && !subjects.some(s => s.name.toLowerCase() === subject.toLowerCase())) return null;
+    const [, , , , dayText, d1, m1, y1, d2, mon2, y2, mon3, d3, y3] = m;
+    const monthOf = (name) => MONTHS.findIndex(names => names.includes(name.toLowerCase())) + 1;
+    const day = Number(d1 ?? d2 ?? d3);
+    const month = d1 ? Number(m1) : monthOf(mon2 ?? mon3);
+    const written = y1 ?? y2 ?? y3;
+    let year = written ? Number(written.length === 2 ? `20${written}` : written) : now.getFullYear();
+    // without a year a day that has passed means next year's
+    if (!written && new Date(year, month - 1, day) < addDays(now, 0)) year += 1;
+    const date = new Date(year, month - 1, day);
+    if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return { name: tidy(m[1]), subject, due: toInputDate(date), dayText };
+}
+
 // spaces, and commas / dots left over where words were taken out
 const tidy = (text) => text.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/([,;:])(?:\s*[,;:.])+/g, '$1')
     .replace(/^[\s,;:.–-]+/, '').replace(/[\s,;:–-]+$/, '').replace(/(\p{L})\.$/u, '$1').trim();
 
 // parseQuickEntry(text, now, { eventTypes }) → { name, kind, due, time, end, durationMinutes, prio,
-// color, eventTypeId, reminders, found }; kind 'event' with a time range or a type, 'reminder' for
-// "Erinnere mich …", else 'task'. found: [{ kind, text }] with the words that were read.
-export function parseQuickEntry(text, now = new Date(), { eventTypes = [] } = {}) {
+// color, eventTypeId, reminders, found, exam? } (subjects: my study subjects, for exams); kind 'event' with a time range or a type, 'reminder' for
+// "Erinnere mich …", 'exam' (with exam: { subject }) for a line that is only an exam and its day, else
+// 'task'. found: [{ kind, text }] with the words that were read.
+export function parseQuickEntry(text, now = new Date(), { eventTypes = [], subjects = [] } = {}) {
+    const exam = readExam(text, now, subjects);
+    if (exam) {
+        return {
+            name: exam.name, kind: 'exam', exam: { subject: exam.subject }, due: exam.due, time: null, end: null, durationMinutes: null,
+            prio: null, color: null, eventTypeId: null, reminders: [], found: [{ kind: 'due', text: exam.dayText }],
+        };
+    }
     let rest = ` ${text ?? ''} `;
     const found = [];
     let due = null;

@@ -1,7 +1,7 @@
-// The notes area (/notes, testers first): the notebook's notes (features/focus/notebook.js,
+// The notes area (/notes): the notebook's notes (features/focus/notebook.js,
 // API /api/notebook) with folders, tags, colours, an archive and a trash. Folders and emptying
-// the trash are under /api/tester/...; the server lets only testers set a note's folderId,
-// tags, color, archived or trashed. A note in the trash is deleted for good after TRASH_DAYS.
+// the trash are under /api/tester/... (everybody's, like the rest of the app). A note in the
+// trash is deleted for good after TRASH_DAYS.
 
 import { apiFetch, CACHE_MEDIUM } from '../api/api';
 import { translate } from '../../i18n/useTranslation';

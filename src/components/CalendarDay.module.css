@@ -1339,3 +1339,8 @@
     min-height: 2.75rem;
   }
 }
+
+/* a planned session of a goal whose day is over: still there, but quiet */
+.missed{
+    opacity: 0.45;
+}

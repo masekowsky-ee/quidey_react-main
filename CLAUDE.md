@@ -5,33 +5,30 @@ with live. German-first (de default, en available), currently a **closed beta** 
 with `is_pro` or `is_tester` (admins always) get into the app. The app runs on **app.quidey.com**;
 the public landing page on **quidey.com** is a separate static site (repo `quidey_landing`).
 
-Four repositories, side by side on this machine in `C:\Users\eesge\Quidey\`:
+Three repositories, side by side on this machine in `/Users/eesge/code/quidey/`:
 
 | Repo | Path | GitHub |
 |---|---|---|
-| **Android app (this one)** | `C:\Users\eesge\Quidey\quidey_android` | not on GitHub yet |
-| Frontend (web app) | `C:\Users\eesge\Quidey\quidey_react-main` | masekowsky-ee/quidey_react-main |
-| Backend | `C:\Users\eesge\Quidey\quidey_react-backend` | masekowsky-ee/quidey_react-backend |
-| Landing page (Astro, static) | `C:\Users\eesge\Quidey\quidey_landing` | not on GitHub yet |
+| **Frontend: web app and Android app (this one)** | `/Users/eesge/code/quidey/quidey_react-main` | masekowsky-ee/quidey_react-main |
+| Backend | `/Users/eesge/code/quidey/quidey_react-backend` | masekowsky-ee/quidey_react-backend |
+| Landing page (Astro, static) | `/Users/eesge/code/quidey/quidey_landing` | not on GitHub yet |
 
-Everything for the app is written in the web repo first; this repo takes it over with
-`git pull web <branch>` and only adds what is truly Android (`android/`, Capacitor config, build
-scripts, signing, store listing).
+`quidey_android` is retired: its `android/` shell lives in this repo now, and nothing is pulled between repos any more.
 
 `README.md` is still the untouched Vite template; this file is the real description.
 
-## This repo: the Android app (Capacitor 8)
+## This repo: web app and Android app (Capacitor 8)
 
-A clone of the web app (git remote `web` = `../quidey_react-main`; take its changes over with
-`git pull web <branch>`) plus a Capacitor shell; everything below about the web app holds here
-too. **App code (`src/`) is never changed here first**: write it in the web repo, then pull.
+One repo, one `src/`. The web app is built by Vite; the Android app is the same build in a Capacitor
+shell in `android/` (plugins, manifest, signing, Play config). A change to `src/` reaches phones only
+through a new Play build.
 Build, signing and store steps: `README-android.md`, `STORE.md`. In short:
 
 - `npm run apk | apk:release | bundle | build:android` → `scripts/apk.mjs`: `vite build --mode
   android` (`.env.android`: API URL, `VITE_GOOGLE_CLIENT_ID`; `VITE_NATIVE_PUSH=on` only when
   `android/app/google-services.json` exists) → `cap sync android` → Gradle (JDK 21+, else
   Android Studio's `jbr`). Release builds are signed with `android/keystore.properties`
-  (git-ignored) → the upload key in `C:\Users\eesge\Quidey\quidey-android-keys\` (with
+  (git-ignored) → the upload key in `quidey-android-keys/` (outside the repos) (with
   `fingerprints.txt`: SHA-1/256 of the upload and debug keys for the Google OAuth Android client).
 - `capacitor.config.json`: app id `com.quidey.app`, `server.hostname: app.quidey.com` (the WebView's
   origin is the web app's, so the API's CORS and the password autofill work unchanged),
@@ -50,7 +47,7 @@ Build, signing and store steps: `README-android.md`, `STORE.md`. In short:
   services to set up (Firebase, OAuth clients, subscription `quidey_pro` with base plans
   `monthly`/`yearly`, Play service account + RTDN, Stripe); `store/` the icon and the feature
   graphic (`node scripts/store-graphic.mjs`).
-- Not yet: Android App Links for app.quidey.com.
+- Android App Links for app.quidey.com: intent filters in `AndroidManifest.xml`, `public/.well-known/assetlinks.json`.
 
 ## Frontend stack
 
@@ -268,7 +265,8 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   the time large, the timer's controls, notes folded) beside `home/DayPlan.jsx` ("Dein Tag": today's events,
   timed tasks and routines by the clock with a "Jetzt" line, focus today vs the goal); the list
   (`TaskContainer plain`: today's events left to Dein Tag, the first 6 open tasks then "N weitere zeigen", quiet
-  text buttons) beside `Momentum stacked` (Serie, Herausforderungen, Freunde); "Demnächst" at the end. Narrower:
+  text buttons) beside `Momentum stacked` (Serie, then Herausforderungen + Freunde folded into one `<details>` line,
+  open/closed in localStorage `homeMomentumOpen`); "Demnächst" at the end. Spacing is kept tight on purpose (compact Home). Narrower:
   one column in that order, the timer stays in the sheet. Testers' variants keep the layout below. Solo (`Home.jsx`):
   title row (today's date as h1, open / due today / overdue, Solo|Team switch), the motivation
   strip (`home/Momentum.jsx`: streak with the last 7 days, today's state and next milestone; today's
@@ -326,13 +324,18 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   typing too), Pomodoro lengths as numbers within `POMODORO_LIMITS` (preferences.js). While a session is on
   (started, or paused mid-way) a lasting notification shows it (`features/session/focusNotification.js`,
   `useFocusNotification` in App, written anew only when what it shows changes): in the Android app the plugin
-  `QuideyFocusNotification` (`FocusNotificationPlugin.java` in quidey_android: ongoing, silent channel "focus",
+  `QuideyFocusNotification` (`FocusNotificationPlugin.java`: ongoing, silent channel "focus",
   Android's chronometer counting to the end / up from the start, gone by itself at the end); in the browser a
   service-worker notification (tag `quidey-focus`, "Endet um …" / "Läuft seit …", a tap opens /focus), only where
   notifications are already allowed. In the browser the running timer also stands in the tab's title ("▶ 24:13 ·
   Essay", `features/session/focusTitle.js`, `useFocusTitle` in App; worked out from `runningSince`, the beat from the
   worker `titleTick.worker.js`, since a background tab slows the page's own timers; not while the team stopwatch has it).
-- `/focus` — **Fokusraum** (`components/focus/`), three steps and nothing else in sight: the goal ("Was willst du
+- `/focus` — **Fokusraum as a workspace** (`FocusRoom.jsx`, `features/focus/workspace.js`): from 1100px up to three panes in a
+  row — Timer (goal, timer, recap), Sammlung (`CollectionPane.jsx`: pick a collection, the focused task's first, else the last,
+  localStorage `focusCollection`; tick off, "Fokussieren", open a task / note, `AddBar` from Collections.jsx) and Bearbeiten
+  (`EditorPane.jsx`: tabs, the session note first, then opened notes (`NoteEditor`) and tasks (`TaskEditor` in place));
+  panes are resized by the dividers (drag or arrow keys), moved and closed, layout in localStorage `focusLayout`, tabs in
+  `focusTabs`. Narrower: one pane at a time with a switcher, `MiniTimer` on top outside the timer view. The timer pane holds: the goal ("Was willst du
   schaffen?", serif, localStorage `focusIntent`) with a task chip (`FocusGoal.jsx`: pick own / session task, done),
   the big ring timer (`FocusTimer`, mode switch, the countdown's length), and the session's note waiting beside it
   (`SessionNotes.jsx`: nothing is made until "In dieser Sitzung notieren"; the note takes the goal as title and the
@@ -347,7 +350,7 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   `data-calm` on the shell and AppShell.module.css fades out the header, tab bar and add button (`data-part` header /
   tabbar / add-fab); the Fokusraum shows "Zurück zur App" instead. **Leaving during focus** (`features/focus/away.js`,
   `useFocusAway.js`, mounted in App): only where a screen turned off can be told from another app: the Android app
-  (plugin `QuideyAway`, `AwayPlugin.java` in quidey_android: away time counts only with the screen on and unlocked;
+  (plugin `QuideyAway`, `AwayPlugin.java`: away time counts only with the screen on and unlocked;
   event `away` { awakeMs, totalMs, focusing } on resume; `arm`/`disarm` for one nudge on channel `focus_nudge`) and a
   computer's browser (fine pointer: a worker beats twice a second while the tab is hidden, gaps > 3 s = asleep, not
   counted). A phone's browser and the installed web app count nothing (`awayPlatform()` null). Back after ≥ 10 s away
@@ -385,6 +388,9 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   notes together (`collection_items`, gone with their task/note). Put in from the collection (search or
   make new) or from the other side: `CollectionPicker` in `TaskEditor` (own tasks/events) and the notes'
   editor ("Neue Sammlung damit" names it after the thing). Texts of notes + collections in `i18n/notesTexts.js`.
+  **One per subject, the workspace** (backend migration 061, `collections.subject_id`, made with the subject by
+  `utils/subjects.js` `insertSubject`, renamed with it): it also answers `goals` and `plannedTaskIds` (read live, not
+  items); /collections lists those first with their exams and planned study, has no delete for them; SubjectView links there.
   **Collections replace groups** (for everybody since 2026-11-10) (`useTaskGroups()`, `asGroup` in collections.js: a collection goes
   around as `{ id: 'collection-<id>', collection: true, collectionId, … }`): Home's chips ("+" makes one,
   `GroupForm`), the list of the shown one (its colour, its page, delete, take a task out), a task's labels,
@@ -439,7 +445,7 @@ time is counted on locally (`othersRunningMs`). Runs task reminders
   Times are worked out on the device (`occurrences`, `nextOccurrence`, `dueOccurrence`). The server pushes them
   (kind `plan`, `utils/focus.js` `pushReminders`) except to devices with `push_subscriptions.alarms`. While the web
   app is open a due one covers the page (`ReminderAlert`). **Android app**: rung natively like an alarm clock
-  (`features/native/alarms.js` → plugin `QuideyAlarms` in quidey_android: `AlarmsPlugin`, `Alarms`
+  (`features/native/alarms.js` → plugin `QuideyAlarms`: `AlarmsPlugin`, `Alarms`
   (`setAlarmClock`, next 14 days, ≤ 100), `AlarmReceiver` (channel `alarm`, insistent alarm sound, full-screen
   intent, quiet after 5 min), `AlarmActivity` (native, over the lock screen), `BootReceiver`, `AlarmStore`); taps
   there are kept on the device until sent (`pendingActions` / `clearActions`), sign-out / account switch
@@ -777,7 +783,7 @@ the theme before React loads.
   The landing page shows the free plan and the planned prices as "Geplant für nach der Beta",
   without a way to buy. Turning on: both switches, a new `LEGAL_VERSION_DATE`, the cancel link on
   the landing page (`copy.js` `legal()`), and tell users about the new terms.
-- **Quidey Pro** (supporting the development: 2,99 €/month, 25 €/year = "Spare 30 %", 10,88 €;
+- **Quidey Pro** (the one paid plan, Pro and Max merged; heavier AI use: 3,99 €/month, 33 €/year = "Spare 31 %", 14,88 €;
   Kleinunternehmer § 19 UStG, no VAT): `/pro` (`components/pro/ProPage.jsx`, reachable from the
   beta page too, menu "Quidey unterstützen" with the `heart` icon, profile card `#pro`). Texts in
   `i18n/proTexts.js` (kind: why it exists first, the free Quidey stays welcome). Web: Stripe
@@ -807,14 +813,14 @@ the theme before React loads.
   birth date, consents) → `POST /api/auth/google/register` (no password: `has_password=false`;
   setting the first password needs no current one, deleting confirms with the username).
   `VITE_GOOGLE_CLIENT_ID` (frontend) = `GOOGLE_CLIENT_IDS` (backend), the "Web application" client.
-- **Android app** (Capacitor 8, repo `quidey_android`): the same build in a WebView served as
+- **Android app** (Capacitor 8): the same build in a WebView served as
   `https://app.quidey.com` (server.hostname: CORS and autofill as on the web). Native-only code:
   `features/native/native.js` (`isNativeApp()`, back button, system bars, resume) and
   `features/native/nativePush.js` (FCM: the token goes to the server as endpoint `fcm:<token>`,
   one notification channel per kind, built only with `VITE_NATIVE_PUSH=on`, i.e. when
   `android/app/google-services.json` exists; a push that comes while the app is open is not shown by
   Android, like the web hides them in a focused tab, except the test: `onNativePushInApp` shows it
-  through the app's plugin `QuideyNotice`, `NoticePlugin.java` in quidey_android). Shared files only branch on `isNativeApp()`: no
+  through the app's plugin `QuideyNotice`, `NoticePlugin.java`). Shared files only branch on `isNativeApp()`: no
   service worker, install row "installed", push via FCM (`push.js` "app" branches), Pro via Play.
   Backend `utils/fcm.js` (FCM HTTP v1, `FIREBASE_SERVICE_ACCOUNT_FILE`); `push_subscriptions` rows
   with `fcm:` endpoints have no keys (migration 034). Besides Google Play, the APK can be downloaded
@@ -888,6 +894,19 @@ allowances per account and day of its time zone (`utils/quota.js`, table `daily_
 `QUOTA_REACHED { kind, max, resetsAt }`. `GET /api/ai/quota` → `{ available, scan, aiLine, resetsAt }` (`available`
 false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `features/ai/ai.js` (`useAiQuota`,
 `readLineWithAi`, `left`). Tests: `AI_FAKE` (JSON answers per job, never in production; "AI_FAIL" in the input fails).
+- **Plan an exam** (the one AI feature for everybody with app access): GoalSheet's topics step, "Mit KI planen" →
+  `planExam` → `POST /api/ai/plan-exam { subjectId, due, topics, name?, examPeriodId? }`: the AI estimates the topics
+  (`modelFor`: Pro `AI_MODEL_PRO`, default Sonnet; else `AI_MODEL`), the server makes the exam goal (study.js
+  `prepareGoal` / `insertGoal`) and plans it (`applyPlan`). Quota kind `exam_plan` (migration 060,
+  `takeExamPlan` / `examPlanStatus`): free 3 a month, Pro 10 a day; `GET /api/ai/quota` → `examPlan { available,
+  used, max, period, resetsAt }`. Privacy: "Klausur mit KI planen" in § 5.
+  **Themenliste scannen** (SubjectList, `scan/SyllabusSheet.jsx`): `POST /api/ai/scan { wants: ['syllabus'] }` (alone, the only
+  scan open to free accounts, on the same `exam_plan` allowance) → `{ subjects: [{ name, topics }] }` (≤ 20 × 60), edited,
+  then made by name (`findSubject` / `saveSubject`, what the free plan has no room for is named); the topics wait per subject in
+  localStorage `syllabusTopics` (`goalDraft.js`) until the subject page's "Prüfung planen" opens the GoalSheet with them.
+  **Exams in quick entry**: "Mathe Klausur 12.2", "Bio Test am 3.3.", "exam maths 12 Feb" are read locally
+  (`parseQuickEntry` kind `exam`, `exam.subject`), the AI's `parse-entry` can answer kind `exam` with `subject` too;
+  saving makes a date-only exam goal in the subject of that name (`createExamEntry`, made when missing).
 - Reading a line: `POST /api/ai/parse-entry { text }` (≤ 500 chars; sends the line, today, colour names, my event
   type names) → `{ entry: { kind, name, due, time, durationMinutes, color, eventTypeId, reminders, prio }, quota }`;
   TaskForm fills its fields with it. Privacy: "Zeilen mit KI lesen" in § 5.
@@ -925,8 +944,17 @@ false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `feature
   `GradeSheet.jsx`, `HomeworkSuggestions.jsx`): a finished goal (`status` done) can get a grade (`PATCH /goals/:id { grade }`,
   null clears; 400 `goal_not_done` / `invalid_input`). The account's scale is `users.grade_scale` (`points` 0-15 or `marks` 1-6,
   Settings → Lernen, `PUT /settings { gradeScale }`); stored as points (marks → points = 17 - 3 × mark), answers in the scale.
-  `GET /subjects` adds `exam { avg, n }` (kind exam) and `other { avg, n }` (all else), plain means, `avg` null without
-  grades; the subject list shows "Klausuren Ø" / "Sonstige Ø", a subject page lists open work, then finished work with its grade
+  `GET /subjects` adds `exam { avg, n }` (written: exam goals + written grades) and `other { avg, n }` (oral: all other goals +
+  oral grades), plain means, `avg` null without grades, plus `final { avg }` (the two by the written share) and `writtenShare`.
+  **Grades without a goal** (migration 066 `grades`: name, kind written | oral, points, day; `GET|POST /grades`,
+  `PATCH|DELETE /grades/:id`, `GradeEntrySheet.jsx`, the subject page's "Noten" section); the written share is
+  `users.grade_written_weight` (Settings → Lernen, `gradeWrittenWeight`, default 50) or a subject's own
+  `subjects.written_weight` (`writtenWeight`, SubjectEditSheet). `ReportCard.jsx` on /study: every graded subject's written,
+  oral and subject grade and their mean. `GET /status` → `ended` (goals whose day is over in the last 14 days, still active):
+  Home's `EndedGoalCard` ("Wie lief …?": grade it / finish without / later, localStorage `studyEndedLater`).
+  **Sessions of a passed goal**: an open session task whose `study.goalDue` is before today is hidden from Home, the list
+  and the week strip (`selectListedTasks`, `isPassedSession` in helperFunction.js), greyed (`.missed`) and never overdue in
+  the calendar, and still on the Lernen pages; the subject list shows "Klausuren Ø" / "Sonstige Ø", a subject page lists open work, then finished work with its grade
   and "Note eintragen"; marking a goal done offers the sheet (skippable). Untis sync (login mode) also makes every subject
   (`subjects.untis_name`, colours: first of the eight not in use, then cycling), exam goals for exams still to come
   (`untis_exams`, one default part; one entered by hand for the same subject and day is linked, not doubled; a deleted goal
@@ -940,7 +968,7 @@ false without `ANTHROPIC_API_KEY`: the app hides the buttons). Frontend `feature
   `startDictation`, `speechLang`), `components/voice/MicButton.jsx` (hidden where unsupported, e.g. Firefox) beside the
   new-entry name (what is said becomes the line, read like typing) and `DictateButton.jsx` in the notes editor's tools
   (continuous, each finished sentence inserted once at the cursor via the editor's `insertText`). Browser: Web Speech
-  API; Android app: plugin `QuideyVoice` (`VoicePlugin.java` in quidey_android: SpeechRecognizer, RECORD_AUDIO asked on
+  API; Android app: plugin `QuideyVoice` (`VoicePlugin.java`: SpeechRecognizer, RECORD_AUDIO asked on
   first start, events partial / final / error / end; `permission` / `requestPermission` / `openSettings`). A blocked
   microphone's warning has "Erlauben": in the app Android's page for Quidey, in the browser Settings → App → Mikrofon
   (`voice/MicrophoneSettings.jsx`: the state via `navigator.permissions`, how to allow it per browser when blocked,
@@ -1030,7 +1058,7 @@ custom domain `app.quidey.com`. The app stays out of search results: `index.html
 engines get the landing page, which owns `robots.txt` + `sitemap.xml` on quidey.com. The landing page (`quidey_landing`) is its own worker `quidey-landing` on `quidey.com`; it
 forwards the old app URLs that used to live there. There is no deploy script in package.json; deploy is
 `npm run build` then wrangler (`npx wrangler deploy`). For the Android download, run `npm run apk:web`
-in `quidey_android` before the build (only when the app changed: the file stays in `public/download/`).
+before the build (only when the app changed: the file stays in `public/download/`).
 - The production API address comes from `.env.production.local` (`VITE_API_URL=https://…`,
   git-ignored, ends up public in the bundle — never a secret).
 - `security-headers.js` is a Vite plugin that writes `dist/_headers` at build time: strict CSP

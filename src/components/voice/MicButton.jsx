@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { voiceSupport, startDictation, speechLang, openVoiceSettings } from '../../features/voice/voice';
+import { useIsTester } from '../../features/auth/tester';
 import { isNativeApp } from '../../features/native/native';
 import { useNavigate } from 'react-router-dom';
 import { showToast } from '../../features/toast/toast';
@@ -16,13 +17,14 @@ export default function MicButton({ onText, continuous = false, className = '', 
     const { t, language } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const isTester = useIsTester();
     const [listening, setListening] = useState(false);
     const stop = useRef(null);
     const calls = useRef({ onText, onListening });
     useEffect(() => { calls.current = { onText, onListening }; });
     useEffect(() => () => stop.current?.(), []);
 
-    if (!voiceSupport()) return null;
+    if (!isTester || !voiceSupport()) return null;
 
     const setOn = (on) => { setListening(on); calls.current.onListening?.(on); };
     const toggle = () => {

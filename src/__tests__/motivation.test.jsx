@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { makeStore } from './helpers/store'
 import { renderWithStore } from './helpers/render'
 import { apiFetch } from '../features/api/api';
+import { SET_ACCESS } from '../features/auth/authActionTypes'
 import { SET_FRIENDS } from '../features/friends/friendsActionTypes'
 import { rememberPresence } from '../features/presence/presence'
 import { fetchProgress, nextStreakMilestone } from '../features/progress/progress'
@@ -50,7 +51,9 @@ afterEach(() => {
 
 describe('menu', () => {
     it('lists the statistics with the other places, without a "More" heading', () => {
-        renderWith(makeStore(), <Menu />)
+        const store = makeStore()
+        store.dispatch({ type: SET_ACCESS, payload: { isPro: true, isTester: true } })
+        renderWith(store, <Menu />)
         const nav = screen.getByRole('navigation', { name: 'Menü' })
         expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Start', 'Kalender', 'Fokusraum', 'Routinen', 'Notizen', 'Sammlungen', 'Lernen', 'Sozial', 'Postfach', 'Statistiken', 'Arcade'])
         expect(within(nav).queryByText('Mehr')).not.toBeInTheDocument()
@@ -145,6 +148,24 @@ describe('streak', () => {
         expect(within(friends).getByText('1 Freund online')).toBeInTheDocument()
         expect(within(friends).getAllByRole('link', { name: 'Ann' })).toHaveLength(2)
         expect(within(friends).getByLabelText('12 Tage in Folge')).toBeInTheDocument()
+    })
+
+    it('Home folds challenges and friends into one line, and remembers it open', async () => {
+        const store = makeStore()
+        store.dispatch({ type: 'PROGRESS_LOADED', payload: PROGRESS })
+        store.dispatch({ type: SET_FRIENDS, payload: [{ ...ANN, online: true }, { ...BEN, online: false }] })
+        const { unmount } = await act(async () => renderWith(store, <Momentum />))
+
+        const row = screen.getByText('Herausforderungen 1 von 3').closest('details')
+        expect(row).not.toHaveAttribute('open')
+        expect(within(row.querySelector('summary')).getByText('1 Freund online')).toBeInTheDocument()
+
+        row.open = true
+        fireEvent(row, new Event('toggle'))
+        expect(JSON.parse(localStorage.getItem('homeMomentumOpen'))).toBe(true)
+        unmount()
+        await act(async () => { renderWith(store, <Momentum />) })
+        expect(screen.getByText('Herausforderungen 1 von 3').closest('details')).toHaveAttribute('open')
     })
 
     it('the next milestone after a streak', () => {

@@ -11,6 +11,7 @@ import ConfirmDeleteButton from '../ConfirmDeleteButton.jsx';
 import TaskColorPicker from '../task/TaskColorPicker.jsx';
 import CollectionPicker from '../collections/CollectionPicker.jsx';
 import PinToBoards from '../board/PinToBoards.jsx';
+import TesterOnly from '../TesterOnly.jsx';
 import Icon from '../icons.jsx';
 import { Bone } from '../skeleton/Skeleton.jsx';
 import NoteText from './NoteText.jsx';
@@ -269,7 +270,7 @@ export default function NoteEditor({ note, focusTask, onChange, onDelete, onClos
                         </li>)}
                 </ul>}
 
-            <PinToBoards noteId={note.id} />
+            <TesterOnly><PinToBoards noteId={note.id} /></TesterOnly>
 
             {full &&
                 <>

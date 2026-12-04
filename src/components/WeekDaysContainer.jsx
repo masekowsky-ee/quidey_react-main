@@ -6,7 +6,7 @@ import { toDateOnly } from '../features/helperFunction'
 import { addDays, dateKey, groupByDay, prioLevel, taskTimeText, prioClasses } from '../features/calendar/calendar'
 import { taskColorAttr } from '../features/tasks/taskColors'
 import { isEvent } from '../features/tasks/kinds'
-import { selectTasksLoaded } from '../features/tasks/taskAction'
+import { selectTasksLoaded, selectListedTasks } from '../features/tasks/taskAction'
 import { Bone } from './skeleton/Skeleton.jsx'
 
 const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -18,7 +18,7 @@ const PRIO_CLASS = prioClasses(styles);
 export default function WeekDaysContainer(){
     const {t} = useTranslation();
 
-    const tasks = useSelector(state => state.task.tasks);
+    const tasks = useSelector(selectListedTasks);
     const loaded = useSelector(selectTasksLoaded);
 
     const today = toDateOnly(new Date());

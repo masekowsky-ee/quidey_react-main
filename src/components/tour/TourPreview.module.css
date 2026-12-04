@@ -113,6 +113,27 @@
     animation: strike 0.35s 1.2s ease both;
 }
 
+.aiButton,
+.startButton{
+ flex: none;
+ padding: 0.35rem 0.7rem;
+ font-size: 0.75rem;
+ font-weight: 600;
+ color: var(--contrast-text);
+ background: var(--contrast-top);
+ border-radius: var(--radius-sm);
+ text-align: center;
+ animation: rise 0.45s var(--spring-curve) both;
+}
+
+.aiButton{
+ align-self: flex-start;
+}
+
+.startButton{
+ margin-left: auto;
+}
+
 .eventMark{
     flex: none;
     width: 1.1rem;
