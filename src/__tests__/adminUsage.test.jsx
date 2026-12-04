@@ -25,7 +25,7 @@ const report = {
     range: { from: '2026-10-09', to: '2026-11-07' },
     summary: {
         activeToday: 3, avgActivePerDay: 1.5, busiestDay: { date: '2026-11-04', people: 4 },
-        activeThisWeek: 5, focusHours: 12.5,
+        activeThisWeek: 5, planners4of7: 7, goal: 50, focusHours: 12.5,
         consent: { granted: 12, denied: 2, notAsked: 30 },
     },
     heatmap: {

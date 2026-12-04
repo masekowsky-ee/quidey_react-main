@@ -622,6 +622,7 @@ export default {
     adminUsagePlan_pro: 'Pro',
     adminUsageActiveToday: 'Active today',
     adminUsageActiveWeek: 'Active this week',
+    adminUsagePlanners: 'Planning 4 of 7 days (goal {goal})',
     adminUsageAvgPerDay: 'Active per day (average)',
     adminUsageBusiestDay: 'Busiest day',
     adminUsageBusiestDayOn: 'Busiest day: {date}',
